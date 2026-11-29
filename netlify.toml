@@ -1,6 +1,9 @@
 [build]
-  command = "bash tools/prepare-public.sh"
-  publish = "public"
+  command = "env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u VITE_TURNSTILE_SITE_KEY pnpm build"
+  publish = "dist/public"
+
+[build.environment]
+  NODE_VERSION = "24"
 
 [[headers]]
   for = "/*"
@@ -8,3 +11,5 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
