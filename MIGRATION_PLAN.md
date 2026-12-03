@@ -1,0 +1,20 @@
+# Gated implementation roadmap
+
+No phase below was authorized or implemented by this audit. Start in staging with synthetic records and demonstrate one working vertical slice. For every phase maintain requirements/dependencies, implementation changes, automated and manual test results, failed cases, evidence, known limitations, expenditure, and owner exit sign-off. No progression until the relevant exit tests pass and approval is recorded.
+
+| Phase | Scope and dependency | Gate and evidence |
+| --- | --- | --- |
+| 0 — audit and recovery | Preserve current deploy; inventory private legacy accounts or explicitly record unavailable and bound the risk; collect incident identifiers if available. | Owner accepts the audit, pending 502 evidence and staging scope; disposition for prior data agreed before any storage cutover. |
+| 1 — public site, identity and CRM | Approved contact and consent; staging roles/data; reuse V52 UI; validate and persist requests with source and owner follow-up; safe manual fallback. | Automated validation, spam and idempotency/duplicate, auth/RLS and attribution tests; manual Android/desktop enquiry through to inbox, logout and CSV, no PII leakage. |
+| 2 — appointments and follow-up | Real service availability and owner confirmation rules; approved notification channel. | Concurrency, reschedule, retry and pause tests; owner confirms and completes a synthetic appointment; verify notification outbox with browser closed. |
+| 3 — Shirur and Google | Approved business facts and account permissions. | Crawl/canonical/redirect tests, manual live-listing review and read-only sync reconciliation. No phantom locations. |
+| 4 — online India | Clinical suitability, remote-assessment limits, emergency escalation and service content reviewed. | Language/URL/CTA tests, manual clinical sign-off and trace an online request to CRM. |
+| 5 — YouTube and marketing | Channel access and content approval process. | Test import/mapping and provider failure; owner approves an evidence-linked draft and confirms referral reporting. |
+| 6 — ebooks and store | Rights, references, export assets and catalog policies. | Validate EPUB/PDF/DOCX and metadata; owner tests editing/versioning, preview, publication and unpublication in staging. |
+| 7 — commerce and finance | Razorpay test account, provider/market review, order/download controls. | Replayed/invalid events do not deliver; verified test payment delivers once, refunds and financial totals reconcile; no live activation. |
+| 8 — reporting and automation | Real operational events and approved action classes. | Check retry/locking/failure recovery, evidence-linked reports, estimates tagged, owner pause and approval boundaries. |
+| 9 — release and handoff | All prior gates and explicit production authorization. | Isolated restore and rollback rehearsal, Android PWA/accessibility/performance, private endpoint tests, final archive secret scan, manifest/checksum and independent rebuild; production smoke and monitoring plan. |
+
+If legacy data exists, document schema/identity differences, preserve export lineage and access, and rehearse migration with synthetic or approved de-identified copies. Compare counts, IDs, consent, order states and per-currency totals; resolve mismatches before switch. Defer destructive cleanup; keep old sources and backups through the approved retention window. See [recovery plan](RECOVERY_PLAN.md).
+
+**Proposed milestones, not results:** Days 1–30: website/contact/CRM and manual appointments; days 31–60: follow-up, Google/YouTube and online acquisition; days 61–90: ebook commerce and financial evidence if the preceding gates pass. Baseline weekly/monthly by channel: genuine and qualified enquiries, time to first response, confirmed/completed visits, collected amounts, operating expense, verified ebook sales and repeat customers. Measure acquisition cost only where spend and attribution are available. Keep unknown metrics unknown and set numerical targets only after baseline; impressions are diagnostic, not business success.
