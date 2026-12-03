@@ -1,0 +1,13 @@
+# Architecture audit and recommendation
+
+## Current architecture
+
+V52.1.1 uses React, TypeScript, Vite, Tailwind and client routing, with generated HTML route summaries and sitemap. `site/`, root static pages/assets, and design handoffs are alternate historical paths; `src/`, `scripts/prerender.mjs`, `public/_redirects` and the effective Netlify config are the current application path. UI calls in `src/lib/business.ts` target Supabase tables, RPC and the archive-only `submit-enquiry` function. A route loading HTML does not establish a backend or protected data flow.
+
+## Target, contingent on data inventory and approval
+
+Keep the frontend and hosting. Use one modular monolith with public content, enquiry/CRM, appointments, growth, commerce and reporting modules. For greenfield application persistence use managed Netlify Postgres with `@netlify/database` and Drizzle (`db/schema.ts`), and a same-origin Netlify Server for request handlers. Use Netlify Identity with invite-only owner access if no verified existing identity must be preserved, with server-validated sessions and explicit owner checks on every private operation. Use database roles/RLS as defense in depth; do not assume the default connection role enforces it. Keep a verified legacy backend authoritative for its existing data until an approved, reconciled cutover; do not start a second live CRM or sync two sources by default.
+
+The first vertical slice is public request → anti-abuse validation → idempotent enquiry + consent event → owner inbox → manually recorded next action. Keep UI behavior and translation resources where useful, replacing the disabled transport behind a narrow API. Do not store clinical notes in this slice. Add an outbox in the same database plus scheduled Netlify Functions for later notifications and retries; log attempts without contact payloads. Use Netlify Blobs only for authorized object assets when needed, with downloads served through a payment-authorized path. Preserve public URLs with intentional redirects and avoid hardwiring optional integrations into enquiries.
+
+Use independent local/dev, staging and production identities/data, UTC timestamps with business reporting in `Asia/Kolkata`, and explicit currency plus integer minor units. Store source/UTM only after filtering for PII, separate observed from inferred attribution, and attach source, period and sync metadata to reports. Keep AI read-only and optional: recommendations cite data and require approval before external action. PWA work must not cache authenticated responses, CRM records or payment/download endpoints. Prefer staged replacement of adapters over any framework rewrite.
