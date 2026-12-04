@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 import { toCsv } from './csv';
 import { profiles } from './profiles';
 export { toCsv } from './csv';
@@ -23,7 +22,7 @@ export interface EnquiryInput {
   preferred_date?: string; locality?: string; message?: string; consent: boolean; language: Language;
   idempotency_key: string; website?: string; source?: string; captcha_token?: string;
 }
-export interface Enquiry extends EnquiryInput {
+export interface Enquiry extends Omit<EnquiryInput, 'consent' | 'idempotency_key'> {
   id: string; created_at: string; status: EnquiryStatus; next_action: string; follow_up_at: string | null;
 }
 export interface Appointment {
@@ -42,85 +41,40 @@ export const services = [
   { slug: 'online-consultation', name: 'Online consultation', description: 'Discuss your goals and receive professional guidance remotely, where clinically appropriate.' },
 ];
 
-const env = import.meta.env;
-export const isConfigured = Boolean(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY);
-export const supabase = isConfigured ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, {
-  auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: true },
-}) : null;
-function client() {
-  if (!supabase) throw new Error('Online requests are not available yet. The owner must connect Supabase before this feature can be used. Nothing has been submitted.');
-  return supabase;
+async function request<Result>(path: string, method = 'GET', body?: unknown): Promise<Result> {
+  const response = await fetch(`/api/${path}`, {
+    method, credentials: 'same-origin', cache: 'no-store',
+    ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data === null) throw new ClinicApiError(response.status, data?.error || 'The clinic workspace is temporarily unavailable. Try again shortly.');
+  return data as Result;
 }
-function check(error: {message: string} | null) { if (error) throw new Error(error.message); }
-export async function getSettings(): Promise<BusinessSettings> {
-  if (!supabase) return defaultSettings;
-  const { data, error } = await supabase.from('business_settings').select('value').eq('id', 1).single();
-  check(error);
-  return { ...defaultSettings, ...data?.value };
+
+export class ClinicApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
 }
-export async function saveSettings(value: BusinessSettings) {
-  const { error } = await client().from('business_settings').update({ value }).eq('id', 1);
-  check(error);
+
+export async function isOwner() { return (await request<{ owner: boolean }>('owner/session')).owner; }
+export async function getSettings() { return { ...defaultSettings, ...await request<Partial<BusinessSettings>>('clinic/settings').catch(() => ({})) }; }
+export async function getOwnerSettings() { return { ...defaultSettings, ...await request<Partial<BusinessSettings>>('owner/settings') }; }
+export const saveSettings = (value: BusinessSettings) => request('owner/settings', 'PUT', value);
+export const listEnquiries = () => request<Enquiry[]>('owner/enquiries');
+export const addEnquiry = (input: Pick<Enquiry, 'name' | 'phone' | 'kind' | 'language'> & { source: 'PHONE' | 'WHATSAPP' }) => request('owner/enquiries', 'POST', input);
+export const updateEnquiry = (id: string, patch: Partial<Pick<Enquiry, 'status' | 'next_action' | 'follow_up_at'>>) => request(`owner/enquiries/${id}`, 'PATCH', patch);
+export const listAppointments = () => request<Appointment[]>('owner/appointments');
+export const saveAppointment = (input: Omit<Appointment, 'id' | 'created_at'>, id?: string) => request(id ? `owner/appointments/${id}` : 'owner/appointments', id ? 'PUT' : 'POST', input);
+export const listContent = (language?: Language) => request<ContentPage[]>(language ? `clinic/content?language=${language}` : 'owner/content');
+export const saveContent = (value: ContentPage) => request('owner/content', 'PUT', value);
+export const listFinance = () => request<FinanceRecord[]>('owner/finance');
+export const addFinance = (value: Omit<FinanceRecord, 'id' | 'created_at'>) => request('owner/finance', 'POST', value);
+export const listAudit = () => request<AuditRecord[]>('owner/audit');
+
+export const isConfigured = false;
+export async function submitEnquiry(_input: EnquiryInput): Promise<string> {
+  throw new Error('Please request an appointment by phone or WhatsApp.');
 }
-export async function submitEnquiry(input: EnquiryInput): Promise<string> {
-  const { data, error } = await client().functions.invoke('submit-enquiry', { body: input });
-  check(error);
-  if (data?.error) throw new Error(data.error);
-  if (!data?.reference) throw new Error('Your request could not be verified. Please try again using the same form.');
-  return data.reference;
-}
-export async function signIn(email: string, password: string) {
-  const { data, error } = await client().auth.signInWithPassword({ email, password });
-  check(error); return data;
-}
-export async function signOut() { const { error } = await client().auth.signOut(); check(error); }
-export async function isOwner(): Promise<boolean> {
-  if (!supabase) return false;
-  const { data, error } = await supabase.rpc('is_owner');
-  check(error); return data === true;
-}
-export async function requestPasswordReset(email: string) {
-  const { error } = await client().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}admin/reset` });
-  check(error);
-}
-export async function changePassword(password: string) {
-  if (password.length < 12) throw new Error('Use at least 12 characters.');
-  const { error } = await client().auth.updateUser({ password }); check(error);
-}
-export async function listEnquiries(): Promise<Enquiry[]> {
-  const { data, error } = await client().from('enquiries').select('*').order('created_at', { ascending: false }).limit(1000);
-  check(error); return data ?? [];
-}
-export async function updateEnquiry(id: string, patch: Partial<Pick<Enquiry, 'status' | 'next_action' | 'follow_up_at'>>) {
-  const { error } = await client().from('enquiries').update(patch).eq('id', id); check(error);
-}
-export async function listAppointments(): Promise<Appointment[]> {
-  const { data, error } = await client().from('appointments').select('*').order('starts_at').limit(1000);
-  check(error); return data ?? [];
-}
-export async function saveAppointment(input: Omit<Appointment, 'id' | 'created_at'>, id?: string) {
-  const result = id ? await client().from('appointments').update(input).eq('id', id) : await client().from('appointments').insert(input);
-  check(result.error);
-}
-export async function listContent(language?: Language): Promise<ContentPage[]> {
-  let query = client().from('content_pages').select('*');
-  if (language) query = query.eq('language', language).eq('published', true);
-  const { data, error } = await query; check(error); return data ?? [];
-}
-export async function saveContent(page: ContentPage) {
-  const { error } = await client().from('content_pages').upsert(page, { onConflict: 'slug,language' }); check(error);
-}
-export async function listFinance(): Promise<FinanceRecord[]> {
-  const { data, error } = await client().from('finance_records').select('*').order('occurred_at', {ascending: false}).limit(1000);
-  check(error); return data ?? [];
-}
-export async function addFinance(input: Omit<FinanceRecord, 'id' | 'created_at'>) {
-  const { error } = await client().from('finance_records').insert(input); check(error);
-}
-export async function listAudit(): Promise<AuditRecord[]> {
-  const { data, error } = await client().from('audit_logs').select('id,action,entity,created_at').order('created_at', {ascending:false}).limit(100);
-  check(error); return data ?? [];
-}
+
 export function downloadCsv(rows: object[], filename: string) {
   const url = URL.createObjectURL(new Blob([toCsv(rows as Record<string, unknown>[])], {type:'text/csv;charset=utf-8;'}));
   const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);

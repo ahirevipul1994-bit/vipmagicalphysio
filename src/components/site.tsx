@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { Menu, X, Phone, MessageCircle, Info } from 'lucide-react';
-import { getSettings, listContent, isConfigured, type Language } from '@/lib/business';
+import { Activity, ArrowUpRight, Menu, X, Phone, MessageCircle, Info } from 'lucide-react';
+import { getSettings, listContent, type Language } from '@/lib/business';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { Localized } from '@/components/localized';
 import { CommunityLinks, whatsappUrl } from '@/components/community';
@@ -14,7 +14,7 @@ export function useSettings() {
 /** Owner-edited published content for a slug; null when not configured or absent. */
 export function useOwnerContent(slug: string) {
   const { lang } = useI18n();
-  const q = useQuery({ queryKey: ['content', lang], queryFn: () => listContent(lang as Language), enabled: isConfigured, retry: false });
+  const q = useQuery({ queryKey: ['public-content', lang], queryFn: () => listContent(lang), retry: false });
   return q.data?.find(p => p.slug === slug && p.published) ?? null;
 }
 
@@ -41,7 +41,7 @@ export function Reveal({ children, className = '', delay = 0 }: { children: Reac
   return <div ref={ref} className={`reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
 }
 
-const navKeys: [string, TKey][] = [['/about', 'about'], ['/services', 'services'], ['/education/pain', 'education'], ['/videos','videos'], ['/blog', 'blog'], ['/faqs', 'faqs'], ['/contact', 'contact']];
+const navKeys: [string, TKey][] = [['/services', 'services'], ['/about', 'about'], ['/education/pain', 'education'], ['/faqs', 'faqs'], ['/contact', 'contact']];
 
 export function Mark({ className = '' }: { className?: string }) {
   return (
@@ -67,33 +67,33 @@ export function SiteHeader() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [loc] = useLocation();
+  const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [loc]);
   return (
-    <Localized><header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3">
-        <Link href="/" data-testid="link-home" className="flex items-center gap-2.5">
-          <Mark className="h-10 w-10" />
-          <span className="leading-tight"><span className="font-display block text-lg font-semibold">VIP MAGICAL PHYSIO</span><span className="block text-xs text-muted-foreground">Shirur, Pune</span></span>
+    <Localized><header className="clinic-header sticky top-0 z-40 border-b border-border" onKeyDown={event => {
+      if (open && event.key === 'Escape') { setOpen(false); menuButton.current?.focus(); }
+    }}>
+      <div className="clinic-header-inner flex items-center gap-4 py-3">
+        <Link href="/" data-testid="link-home" className="clinic-brand" onClick={() => setOpen(false)}>
+          <span className="clinic-brand-icon"><Activity size={24} aria-hidden="true" /></span>
+          <span><span className="clinic-brand-name">VIP MAGICAL PHYSIO</span><span className="clinic-brand-location">Shirur, Pune</span></span>
         </Link>
-        <nav className="ml-auto hidden items-center gap-1 xl:flex" aria-label="Main">
-          {navKeys.map(([h, k]) => (
-            <Link key={h} href={h} data-testid={`link-nav-${k}`} className={`rounded-full px-3 py-2 text-[15px] transition-colors hover:bg-secondary ${loc.startsWith(h.split('/').slice(0, 2).join('/')) ? 'text-accent font-semibold' : ''}`}>{t(k)}</Link>
+        <nav className="ml-auto hidden items-center gap-1 min-[1100px]:flex" aria-label="Main">
+          {navKeys.map(([href, label]) => (
+            <Link key={href} href={href} data-testid={`link-nav-${label}`} aria-current={loc === href ? 'page' : undefined} className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-secondary">{t(label)}</Link>
           ))}
         </nav>
-        <div className="ml-auto hidden lg:ml-2 lg:block"><LangSwitch /></div>
-        <Link href="/book" data-testid="link-book" className="hidden rounded-full bg-accent px-5 py-2.5 font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5 md:inline-block">{t('book')}</Link>
-        <button className="ml-auto rounded-full p-2 xl:hidden" onClick={() => setOpen(o => !o)} aria-label="Menu" aria-expanded={open} data-testid="button-menu">{open ? <X /> : <Menu />}</button>
+        <div className="hidden min-[1100px]:block"><LangSwitch /></div>
+        <Link href="/book" data-testid="link-book" className="clinic-button ml-auto hidden sm:inline-flex min-[1100px]:ml-0" onClick={() => setOpen(false)}>{t('book')}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <button ref={menuButton} className="ml-auto rounded-full p-2 sm:ml-0 min-[1100px]:hidden" onClick={() => setOpen(value => !value)} aria-label="Menu" aria-expanded={open} aria-controls="clinic-mobile-menu" data-testid="button-menu">{open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</button>
       </div>
-      {open && (
-        <div className="border-t border-border bg-background px-5 pb-6 xl:hidden">
+        <div id="clinic-mobile-menu" hidden={!open} className="max-h-[calc(100dvh-82px)] overflow-auto border-t border-border bg-background px-5 pb-6 min-[1100px]:hidden">
           <nav className="flex flex-col py-3 text-lg" aria-label="Mobile">
-            {navKeys.map(([h, k]) => <Link key={h} href={h} className="border-b border-border/60 py-3">{t(k)}</Link>)}
-            <Link href="/ebooks" className="border-b border-border/60 py-3">{t('ebooks')}</Link>
-            <Link href="/book" className="mt-4 rounded-full bg-accent py-3 text-center font-semibold text-accent-foreground">{t('book')}</Link>
+            {navKeys.map(([href, label]) => <Link key={href} href={href} className="border-b border-border/60 py-3" aria-current={loc === href ? 'page' : undefined} onClick={() => setOpen(false)}>{t(label)}</Link>)}
+            <Link href="/book" className="clinic-button mt-4" onClick={() => setOpen(false)}>{t('book')}<ArrowUpRight size={16} aria-hidden="true" /></Link>
           </nav>
           <LangSwitch />
         </div>
-      )}
     </header></Localized>
   );
 }
@@ -144,7 +144,7 @@ export function SiteFooter() {
 export function PublicShell({ children }: { children: ReactNode }) {
   const { data } = useSettings();
   return (
-    <Localized><div className="min-h-[100dvh]">
+    <Localized><div className="clinic-site min-h-[100dvh]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-accent focus:p-3">Skip to content</a>
       {data?.announcement && <div className="bg-accent px-5 py-2 text-center text-sm text-accent-foreground" data-testid="text-announcement">{data.announcement}</div>}
       <SiteHeader />

@@ -7,20 +7,22 @@ import NotFound from '@/pages/not-found';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { I18nProvider } from '@/lib/i18n';
 import { PublicShell } from '@/components/site';
-import { HomePage, AboutPage, ServicesPage, ServiceDetailPage, EducationPage, BlogPage, EbooksPage, FaqsPage, ContactPage, BookPage, PolicyPage, VideosPage } from '@/pages/public';
-import { AdminPage, AdminAuthProvider } from '@/pages/admin';
+import { AboutPage, ServicesPage, ServiceDetailPage, EducationPage, BlogPage, EbooksPage, FaqsPage, ContactPage, PolicyPage, VideosPage } from '@/pages/public';
+import { ClinicHome, ClinicBooking } from '@/pages/clinic';
+import { AdminPage } from '@/pages/admin';
+import { AdminAuthProvider } from '@/lib/owner-session';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000, refetchOnWindowFocus: true, refetchInterval: 60000 } } });
 
 function Router() {
   const [loc] = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc]);
-  if (loc.startsWith('/admin')) return <RoutedErrorBoundary><AdminPage /></RoutedErrorBoundary>;
+  if (loc === '/admin' || loc.startsWith('/admin/')) return <RoutedErrorBoundary><AdminPage /></RoutedErrorBoundary>;
   return (
     <PublicShell>
       <RoutedErrorBoundary>
         <Switch>
-          <Route path="/" component={HomePage} />
+          <Route path="/" component={ClinicHome} />
           <Route path="/about" component={AboutPage} />
           <Route path="/services" component={ServicesPage} />
           <Route path="/services/:slug" component={ServiceDetailPage} />
@@ -32,7 +34,7 @@ function Router() {
           <Route path="/ebooks" component={EbooksPage} />
           <Route path="/faqs" component={FaqsPage} />
           <Route path="/contact" component={ContactPage} />
-          <Route path="/book" component={BookPage} />
+          <Route path="/book" component={ClinicBooking} />
           <Route path="/privacy">{() => <PolicyPage name="privacy" />}</Route>
           <Route path="/terms">{() => <PolicyPage name="terms" />}</Route>
           <Route path="/refund">{() => <PolicyPage name="refund" />}</Route>
@@ -53,11 +55,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <I18nProvider>
-          <AdminAuthProvider>
-            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <AdminAuthProvider>
               <Router />
-            </WouterRouter>
-          </AdminAuthProvider>
+            </AdminAuthProvider>
+          </WouterRouter>
         </I18nProvider>
         <Toaster />
       </TooltipProvider>

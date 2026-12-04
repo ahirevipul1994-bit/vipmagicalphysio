@@ -19,9 +19,9 @@ const pages = [
   ['/videos','Physiotherapy videos and playlists','Watch service-related videos from Dr. Vipul Ahire’s verified public channel playlists. Educational information only; individual results vary.'],
   ['/ebooks','Educational e-books','Digital guides are not yet available to buy. No payment or checkout is enabled in this release.'],
   ['/faqs','Frequently asked questions','Find out how appointment requests, home visits and online consultation enquiries work at VIP Magical Physio.'],
-  ['/contact','Contact VIP Magical Physio','Send an administrative enquiry about physiotherapy in Shirur. Do not share medical records or sensitive clinical information in website forms.'],
+  ['/contact','Contact VIP Magical Physio','Call or message VIP Magical Physio about physiotherapy in Shirur. Do not send medical records or sensitive health information.'],
   ['/book','Request an appointment','Request clinic care, a home visit or an online consultation. A request is not a confirmed appointment.'],
-  ['/privacy','Privacy policy draft','Draft for owner and legal review. Requests collect administrative contact details and consent, not clinical records.'],
+  ['/privacy','Privacy policy draft','Draft for owner and legal review. Patients request appointments by phone or WhatsApp. The clinic may record contact and scheduling details in its private workspace.'],
   ['/terms','Terms draft','Draft for owner and legal review. Website education is not a substitute for an individual professional assessment.'],
   ['/refund','Refund policy draft','Draft for owner and legal review. Digital payments are not enabled; ask about terms before paying for services.'],
 ];
@@ -35,12 +35,14 @@ for(const [route,title,description] of pages){
     .replace(/<meta property="og:description"[^>]*>/,`<meta property="og:description" content="${escape(description)}">`);
   html=html.replace('</head>',`<link rel="canonical" href="${escape(url)}"><meta property="og:url" content="${escape(url)}"><meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="${escape(site)}/images/hero-movement.jpg"></head>`);
   // A factual static fallback is available without JS; React replaces it on mount.
-  html=html.replace('<div id="root"></div>',`<div id="root"><main style="max-width:760px;margin:60px auto;padding:24px;font:20px/1.7 sans-serif;color:#19483f"><p>VIP MAGICAL PHYSIO · Shirur, Pune</p><h1>${escape(title)}</h1><p>${escape(description)}</p><p>Dr. Vipul Ahire (Physio) · English, Hindi and Marathi</p><nav><a href="/">Home</a> · <a href="/services">Services</a> · <a href="/book">Request an appointment</a> · <a href="/privacy">Privacy</a></nav><p>Enable JavaScript to use request forms and language switching. Online requests require the business owner to configure Supabase and spam protection. If you have urgent medical concerns, seek local medical assistance rather than using this form.</p></main></div>`);
+  html=html.replace('<div id="root"></div>',`<div id="root"><main style="max-width:760px;margin:60px auto;padding:24px;font:20px/1.7 sans-serif;color:#19483f"><p>VIP MAGICAL PHYSIO · Shirur, Pune</p><h1>${escape(title)}</h1><p>${escape(description)}</p><p>Dr. Vipul Ahire (Physio) · English, Hindi and Marathi</p><nav><a href="/">Home</a> · <a href="/services">Services</a> · <a href="/book">Request an appointment</a> · <a href="/privacy">Privacy</a></nav><p>To ask about availability, <a href="tel:+918624860808">call +91 86248 60808</a> or <a href="https://wa.me/918624860808">message the clinic on WhatsApp</a>.</p></main></div>`);
   const dir=route==='/'?output:path.join(output,route);
   await mkdir(dir,{recursive:true}); await writeFile(path.join(dir,'index.html'),html);
 }
 await writeFile(path.join(output,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(([r])=>`<url><loc>${escape(site+(r==='/'?'':r))}</loc></url>`).join('')}</urlset>`);
 await writeFile(path.join(output,'robots.txt'),`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${site}/sitemap.xml\n`);
+const privateShell=shell.replace(/<meta name="robots"[^>]*>/,'<meta name="robots" content="noindex,nofollow">');
 const admin=path.join(output,'admin'); await mkdir(admin,{recursive:true});
-await writeFile(path.join(admin,'index.html'),shell.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>'));
+await writeFile(path.join(admin,'index.html'),privateShell);
+await writeFile(path.join(output,'404.html'),privateShell);
 console.log(`Generated ${pages.length} static route summaries and metadata; intended site ${site} (not a deployment verification).`);

@@ -36,4 +36,11 @@
 /services/stroke-rehabilitation.html /services/neurological-rehabilitation 301
 /services/post-operative-rehabilitation.html /services/post-operative-rehabilitation 301
 /services/geriatric-physiotherapy.html /services/geriatric-physiotherapy 301
-/* /index.html 200
+/resources /education/pain 301
+/resources.html /education/pain 301
+/medical-disclaimer /terms 301
+/medical-disclaimer.html /terms 301
+/en/conditions/* /services?lang=en 301
+/hi/conditions/* /services?lang=hi 301
+/mr/conditions/* /services?lang=mr 301
+/admin/* /admin/index.html 200
