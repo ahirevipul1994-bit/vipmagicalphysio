@@ -1,10 +1,9 @@
 import { Link, useParams } from 'wouter';
-import { ArrowRight, ArrowUpRight, Building2, Home as HomeIcon, MonitorSmartphone, Ear, MessageSquareText, Users, Signpost, BookOpen, Lock } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 import { services, type EnquiryKind } from '@/lib/business';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { serviceDetails, education, articles, ebooks, faqs } from '@/lib/content';
 import { PageHero, Reveal, ReviewBanner, ContactActions, useSeo, useOwnerContent, useSettings } from '@/components/site';
-import { RequestForm } from '@/components/request-form';
 import NotFound from '@/pages/not-found';
 import { Localized } from '@/components/localized';
 import { CommunityLinks, ServiceVideos, WhatsAppAppointment } from '@/components/community';
@@ -15,109 +14,6 @@ function OwnerBody({ slug, fallback }: { slug: string; fallback: string[] }) {
   const page = useOwnerContent(slug);
   const paras = page ? page.body.split(/\n{2,}/) : fallback;
   return <Localized><div className="space-y-5 text-lg leading-relaxed">{paras.map((p, i) => <p key={i}>{p}</p>)}</div></Localized>;
-}
-
-export function HomePage() {
-  const { t } = useI18n();
-  useSeo('Physiotherapy in Shirur, Pune', 'Ethical physiotherapy for older adults and caregivers in Shirur, Pune with Dr. Vipul Ahire (Physio). Request clinic, home visit or online consultation.');
-  const owner = useOwnerContent('home');
-  const ways: [EnquiryKind, TKey, TKey, typeof Building2][] = [['CLINIC', 'clinic', 'clinicBody', Building2], ['HOME_VISIT', 'homeVisit', 'homeBody', HomeIcon], ['ONLINE', 'online', 'onlineBody', MonitorSmartphone]];
-  const promises: [TKey, TKey, typeof Ear][] = [['p1', 'p1b', Ear], ['p2', 'p2b', MessageSquareText], ['p3', 'p3b', Users], ['p4', 'p4b', Signpost]];
-  return (
-    <Localized>
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:pt-16">
-          <div>
-            <p className="rise text-sm font-semibold uppercase tracking-[0.18em] text-accent">{t('heroKicker')}</p>
-            <h1 className="rise font-display mt-4 text-5xl font-semibold leading-[1.02] md:text-7xl" style={{ animationDelay: '90ms' }} data-testid="text-hero-title">{owner?.title || t('heroTitle')}</h1>
-            <p className="rise mt-6 max-w-xl text-xl text-muted-foreground" style={{ animationDelay: '180ms' }}>{owner?.body || t('heroBody')}</p>
-            <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: '260ms' }}>
-              <Link href="/book" data-testid="link-hero-book" className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-lg font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5">{t('heroCta')}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></Link>
-              <Link href="/services" data-testid="link-hero-services" className="inline-flex items-center rounded-full border-2 border-primary px-7 py-4 text-lg font-semibold">{t('heroSecondary')}</Link>
-            </div>
-            <p className="rise mt-6 text-sm text-muted-foreground" style={{ animationDelay: '320ms' }}>Dr. Vipul Ahire (Physio) &middot; English, हिन्दी, मराठी</p>
-          </div>
-          <div className="rise relative" style={{ animationDelay: '200ms' }}>
-            <div className="absolute -inset-4 rounded-[3rem] bg-secondary sway" aria-hidden />
-            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={800} height={1000} fetchPriority="high" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover" />
-            <p className="relative mt-3 text-sm text-muted-foreground">Dr. Vipul Ahire (Physio)</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-primary py-20 text-primary-foreground">
-        <div className="mx-auto max-w-7xl px-5">
-          <Reveal><h2 className="font-display text-4xl md:text-5xl">{t('waysTitle')}</h2></Reveal>
-          <div className="mt-10 grid gap-5 md:grid-cols-[1.3fr_1fr_1fr]">
-            {ways.map(([k, title, body, Icon], i) => (
-              <Reveal key={k} delay={i * 90}>
-                <Link href={`/book?kind=${k}`} data-testid={`link-way-${k}`} className={`lift group flex h-full flex-col rounded-3xl p-7 ${i === 0 ? 'bg-accent text-accent-foreground' : 'bg-primary-foreground/10'}`}>
-                  <Icon className="h-9 w-9" />
-                  <h3 className="font-display mt-6 text-2xl">{t(title)}</h3>
-                  <p className="mt-2 opacity-85">{t(body)}</p>
-                  <ArrowUpRight className="mt-auto self-end pt-4 h-10 w-10 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-24">
-        <div className="grid gap-12 md:grid-cols-[1fr_1.4fr]">
-          <Reveal><h2 className="font-display text-4xl md:sticky md:top-28 md:text-5xl">{t('promiseTitle')}</h2></Reveal>
-          <div className="divide-y divide-border">
-            {promises.map(([a, b, Icon], i) => (
-              <Reveal key={a} delay={i * 60}><div className="flex gap-5 py-7"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary text-accent"><Icon /></span><div><h3 className="font-display text-2xl">{t(a)}</h3><p className="mt-1 text-lg text-muted-foreground">{t(b)}</p></div></div></Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-secondary/60 py-20">
-        <div className="mx-auto max-w-7xl px-5">
-          <div className="flex items-end justify-between gap-4"><h2 className="font-display text-4xl md:text-5xl">{t('services')}</h2><Link href="/services" className="font-semibold text-accent underline-offset-4 hover:underline">{t('allServices')}</Link></div>
-          <ol className="mt-10 grid gap-x-10 md:grid-cols-2">
-            {services.map((s, i) => (
-              <li key={s.slug}><Link href={`/services/${s.slug}`} data-testid={`link-service-${s.slug}`} className="group flex items-baseline gap-5 border-b border-foreground/15 py-6">
-                <span className="font-display text-xl text-accent">{String(i + 1).padStart(2, '0')}</span>
-                <span className="flex-1"><span className="font-display block text-2xl transition-transform group-hover:translate-x-1">{s.name}</span><span className="mt-1 block text-muted-foreground">{s.description}</span></span>
-                <ArrowRight className="h-5 w-5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100" />
-              </Link></li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-24">
-        <h2 className="font-display text-4xl md:text-5xl">{t('learnTitle')}</h2>
-        <div className="mt-10 grid gap-5 md:grid-cols-[1.4fr_1fr]">
-          {Object.values(education).map((e, i) => (
-            <Reveal key={e.slug} delay={i * 80} className={i === 0 ? 'md:row-span-2' : ''}>
-              <Link href={`/education/${e.slug}`} className={`lift flex h-full flex-col rounded-3xl border border-border p-8 ${i === 0 ? 'bg-card' : 'bg-background'}`}>
-                <BookOpen className="h-7 w-7 text-accent" />
-                <h3 className={`font-display mt-5 ${i === 0 ? 'text-4xl' : 'text-2xl'}`}>{e.title}</h3>
-                <p className="mt-2 text-muted-foreground">{e.summary}</p>
-                <span className="mt-auto pt-6 font-semibold text-primary">{t('readMore')}</span>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5">
-        <div className="grid gap-8 rounded-[2.5rem] bg-accent p-10 text-accent-foreground md:grid-cols-[1.4fr_1fr] md:p-14">
-          <div><h2 className="font-display text-4xl md:text-5xl">{t('book')}</h2><p className="mt-3 text-lg opacity-90">{t('requestNote')}</p></div>
-          <div className="flex flex-col items-start justify-center gap-4">
-            <Link href="/book" className="rounded-full bg-accent-foreground px-7 py-4 text-lg font-semibold text-accent">{t('heroCta')}</Link>
-            <div className="[&_*]:!border-accent-foreground [&_p]:!text-accent-foreground/90"><ContactActions /></div>
-          </div>
-        </div>
-      </section>
-      <ServiceVideos limit={2}/>
-      <CommunityLinks/>
-    </Localized>
-  );
 }
 
 export function AboutPage() {
@@ -175,7 +71,7 @@ export function ServiceDetailPage() {
       <div><h2 className="font-display text-3xl">Who it may help</h2><ul className="mt-5 space-y-3 text-lg">{d.forWhom.map(x => <li key={x} className="flex gap-3"><span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-accent" />{x}</li>)}</ul></div>
       <div><h2 className="font-display text-3xl">How we approach it</h2><ol className="mt-5 space-y-4 text-lg">{d.approach.map((x, i) => <li key={x} className="flex gap-4"><span className="font-display text-2xl text-accent">{i + 1}</span>{x}</li>)}</ol></div>
       <p className="rounded-2xl bg-secondary p-6 text-lg md:col-span-2">{d.note}</p>
-      <div className="space-y-6 md:col-span-2"><h2 className="font-display mb-6 text-3xl">Request this service</h2><WhatsAppAppointment/><RequestForm defaultKind={kind} defaultService={s.slug} /></div>
+      <div className="space-y-6 md:col-span-2"><h2 className="font-display mb-6 text-3xl">Request this service</h2><Link className="clinic-button" href={`/book?kind=${kind}`}>Request an appointment<ArrowRight size={18} aria-hidden="true" /></Link></div>
     </section>
     <ServiceVideos service={slug}/>
   </Localized>);
@@ -250,19 +146,9 @@ export function ContactPage() {
     <PageHero kicker="Contact" title="Ask us anything." intro={data?.location} />
     <section className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1fr_1.6fr]">
       <div className="space-y-4"><h2 className="font-display text-2xl">Direct contact</h2><ContactActions />{data?.email && <a href={`mailto:${data.email}`} className="block underline">{data.email}</a>}<p className="text-muted-foreground">Hours: {data?.hours}</p></div>
-      <div className="space-y-6"><WhatsAppAppointment/><RequestForm defaultKind="GENERAL" /></div>
+      <WhatsAppAppointment />
     </section>
     <CommunityLinks/>
-  </Localized>);
-}
-
-export function BookPage() {
-  useSeo('Request an appointment', 'Request a clinic, home visit or online physiotherapy appointment. Requests are confirmed personally.');
-  const k = new URLSearchParams(window.location.search).get('kind');
-  const kind: EnquiryKind = k === 'CLINIC' || k === 'HOME_VISIT' || k === 'ONLINE' ? k : 'CLINIC';
-  return (<Localized>
-    <PageHero kicker="Request" title="Request an appointment." intro="Tell us a little about what you need. We will contact you to confirm a time. Submitting this form does not confirm an appointment." />
-    <section className="mx-auto max-w-4xl space-y-6 px-5 py-14"><WhatsAppAppointment/><RequestForm defaultKind={kind} /></section>
   </Localized>);
 }
 
@@ -272,8 +158,8 @@ export function VideosPage() {
 }
 
 const policies: Record<string, { title: string; body: string[] }> = {
-  privacy: { title: 'Privacy policy', body: ['We collect the details you submit in request forms (name, phone, optional email, request type, service, preferred date, locality and a short message) to respond to your request.', 'Please do not submit medical records or detailed health information through this website.', 'Data is stored with our hosting and database providers. We do not sell personal information.', 'You may ask us to access or correct your details using the contact methods published on this site.', 'YouTube is contacted only when you load a video or follow a link. YouTube’s privacy and cookie policies then apply.', 'Following Google, Instagram or WhatsApp links opens a third-party service governed by its own privacy policy. WhatsApp appointment requests are not stored by this website.'] },
-  terms: { title: 'Terms of use', body: ['Website content is general information and is not a substitute for individual assessment or medical advice.', 'Submitting a form is a request only. Appointments are confirmed personally.', 'In an emergency, contact local emergency services.'] },
+  privacy: { title: 'Privacy policy', body: ['This website does not collect appointment request details. If you contact the clinic by WhatsApp or phone, the clinic uses the information you share to respond.', 'Please do not submit medical records or detailed health information through this website.', 'You may ask us to access or correct your details using the contact methods published on this site.', 'YouTube is contacted only when you load a video or follow a link. YouTube’s privacy and cookie policies then apply.', 'Following Google, Instagram or WhatsApp links opens a third-party service governed by its own privacy policy. WhatsApp appointment requests are not stored by this website.'] },
+  terms: { title: 'Terms of use', body: ['Website content is general information and is not a substitute for individual assessment or medical advice.', 'A message or call is a request only. The clinic confirms appointments personally.', 'In an emergency, contact local emergency services.'] },
   refund: { title: 'Refund policy', body: ['No online payments are taken on this website.', 'Any refund terms for in-person services will be published here after owner review.'] },
 };
 export function PolicyPage({ name }: { name: 'privacy' | 'terms' | 'refund' }) {

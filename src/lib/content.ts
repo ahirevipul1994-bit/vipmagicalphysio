@@ -15,7 +15,7 @@ export const serviceDetails: Record<string, { forWhom: string[]; approach: strin
   'post-operative-rehabilitation': {
     forWhom: ['People recovering after joint or other surgery', 'Those unsure what movement is safe after leaving hospital'],
     approach: ['We follow the guidance given by your surgical team', 'Gradual, measured progression of activity', 'Regular review of how you are feeling and moving'],
-    note: 'Please bring or share your discharge advice in person, not through the website form.',
+    note: 'Please bring your discharge instructions to the clinic. Do not send them by WhatsApp.',
   },
   'geriatric-physiotherapy': {
     forWhom: ['Older adults wanting to stay strong and steady', 'People worried about falls or losing confidence outdoors', 'Caregivers looking for safe ways to support activity'],
@@ -74,7 +74,7 @@ export const ebooks = [
 
 export const faqs = [
   { q: 'Do I need a doctor\u2019s referral?', a: 'Not always. If something in your assessment suggests medical review is needed, we will tell you.' },
-  { q: 'Is submitting a form the same as booking?', a: 'No. Every form on this site is a request. Your appointment is confirmed only when we contact you personally.' },
+  { q: 'Does sending a message confirm my appointment?', a: 'No. An appointment is only confirmed once the clinic agrees a time with you.' },
   { q: 'Do you offer home visits?', a: 'Home visits can be requested in and around Shirur. Availability depends on location and timing and is confirmed personally.' },
   { q: 'What are the fees?', a: 'Fees have not been published on this website yet. Please ask when we contact you about your request.' },
   { q: 'Can a family member make the request?', a: 'Yes. Caregivers are welcome to request and attend with the person they care for, with that person\u2019s agreement.' },
