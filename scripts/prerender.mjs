@@ -21,7 +21,7 @@ const pages = [
   ['/faqs','Frequently asked questions','Find out how appointment requests, home visits and online consultation enquiries work at VIP Magical Physio.'],
   ['/contact','Contact VIP Magical Physio','Call or message VIP Magical Physio about physiotherapy in Shirur. Do not send medical records or sensitive health information.'],
   ['/book','Request an appointment','Request clinic care, a home visit or an online consultation. A request is not a confirmed appointment.'],
-  ['/privacy','Privacy policy draft','Draft for owner and legal review. The website does not collect appointment request details.'],
+  ['/privacy','Privacy policy draft','Draft for owner and legal review. Patients request appointments by phone or WhatsApp. The clinic may record contact and scheduling details in its private workspace.'],
   ['/terms','Terms draft','Draft for owner and legal review. Website education is not a substitute for an individual professional assessment.'],
   ['/refund','Refund policy draft','Draft for owner and legal review. Digital payments are not enabled; ask about terms before paying for services.'],
 ];
@@ -41,6 +41,8 @@ for(const [route,title,description] of pages){
 }
 await writeFile(path.join(output,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(([r])=>`<url><loc>${escape(site+(r==='/'?'':r))}</loc></url>`).join('')}</urlset>`);
 await writeFile(path.join(output,'robots.txt'),`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${site}/sitemap.xml\n`);
+const privateShell=shell.replace(/<meta name="robots"[^>]*>/,'<meta name="robots" content="noindex,nofollow">');
 const admin=path.join(output,'admin'); await mkdir(admin,{recursive:true});
-await writeFile(path.join(admin,'index.html'),shell.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>'));
+await writeFile(path.join(admin,'index.html'),privateShell);
+await writeFile(path.join(output,'404.html'),privateShell);
 console.log(`Generated ${pages.length} static route summaries and metadata; intended site ${site} (not a deployment verification).`);

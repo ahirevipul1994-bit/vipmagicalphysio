@@ -43,4 +43,4 @@
 /en/conditions/* /services?lang=en 301
 /hi/conditions/* /services?lang=hi 301
 /mr/conditions/* /services?lang=mr 301
-/* /index.html 200
+/admin/* /admin/index.html 200

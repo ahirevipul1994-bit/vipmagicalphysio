@@ -9,14 +9,15 @@ import { I18nProvider } from '@/lib/i18n';
 import { PublicShell } from '@/components/site';
 import { AboutPage, ServicesPage, ServiceDetailPage, EducationPage, BlogPage, EbooksPage, FaqsPage, ContactPage, PolicyPage, VideosPage } from '@/pages/public';
 import { ClinicHome, ClinicBooking } from '@/pages/clinic';
-import { AdminPage, AdminAuthProvider } from '@/pages/admin';
+import { AdminPage } from '@/pages/admin';
+import { AdminAuthProvider } from '@/lib/owner-session';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000, refetchOnWindowFocus: true, refetchInterval: 60000 } } });
 
 function Router() {
   const [loc] = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc]);
-  if (loc.startsWith('/admin')) return <RoutedErrorBoundary><AdminPage /></RoutedErrorBoundary>;
+  if (loc === '/admin' || loc.startsWith('/admin/')) return <RoutedErrorBoundary><AdminPage /></RoutedErrorBoundary>;
   return (
     <PublicShell>
       <RoutedErrorBoundary>
@@ -54,11 +55,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <I18nProvider>
-          <AdminAuthProvider>
-            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <AdminAuthProvider>
               <Router />
-            </WouterRouter>
-          </AdminAuthProvider>
+            </AdminAuthProvider>
+          </WouterRouter>
         </I18nProvider>
         <Toaster />
       </TooltipProvider>

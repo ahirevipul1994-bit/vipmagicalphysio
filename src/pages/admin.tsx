@@ -1,15 +1,17 @@
-import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, Inbox, CalendarDays, IndianRupee, FileText, Settings, ScrollText, LogOut, Download, Plug, AlertTriangle, Search } from 'lucide-react';
+import { acceptInvite, AuthError, login as signIn, logout as signOut, requestPasswordRecovery, updateUser } from '@netlify/identity';
+import { LayoutDashboard, Inbox, CalendarDays, IndianRupee, FileText, Settings, ScrollText, LogOut, Download, Search } from 'lucide-react';
 import {
-  supabase, isConfigured, isOwner, signIn, signOut, requestPasswordReset, changePassword, listEnquiries, updateEnquiry,
-  listAppointments, saveAppointment, listFinance, addFinance, listContent, saveContent, getSettings, saveSettings, listAudit, downloadCsv,
+  listEnquiries, addEnquiry, updateEnquiry,
+  listAppointments, saveAppointment, listFinance, addFinance, listContent, saveContent, getOwnerSettings, saveSettings, listAudit, downloadCsv,
   services, type Appointment, type AppointmentStatus, type EnquiryKind, type EnquiryStatus, type Language, type BusinessSettings, type ContentPage, type Enquiry,
 } from '@/lib/business';
-import { turnstileSiteKey } from '@/components/turnstile';
 import { Mark, useSeo, LangSwitch } from '@/components/site';
 import { Localized } from '@/components/localized';
+import { useI18n } from '@/lib/i18n';
+import { AuthCtx } from '@/lib/owner-session';
 
 const TZ = 'Asia/Kolkata';
 const fmt = (iso: string | null | undefined) => iso ? new Intl.DateTimeFormat('en-IN', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '-';
@@ -18,33 +20,6 @@ const toLocal = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60000)
 const inr = (p: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(p / 100);
 const inp = 'w-full rounded-lg border border-input bg-card px-3 py-2';
 const btn = 'rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50';
-
-type AuthState = { status: 'loading' | 'out' | 'owner' | 'notOwner'; email?: string; recovery: boolean };
-const AuthCtx = createContext<AuthState>({ status: 'loading', recovery: false });
-
-export function AdminAuthProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
-  const [state, setState] = useState<AuthState>({ status: isConfigured ? 'loading' : 'out', recovery: false });
-  useEffect(() => {
-    if (!supabase) return;
-    let generation = 0;
-    let previousUser = '';
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      const current = ++generation;
-      if (previousUser !== (session?.user.id ?? '')) queryClient.clear();
-      previousUser = session?.user.id ?? '';
-      const recovery = event === 'PASSWORD_RECOVERY';
-      if (!session) { setState({ status: 'out', recovery: false }); return; }
-      setState({status:'loading', recovery});
-      setTimeout(() => {
-        isOwner().then(ok => { if (current === generation) setState({ status: ok ? 'owner' : 'notOwner', email: session.user.email, recovery }); })
-          .catch(() => { if (current === generation) setState({ status: 'notOwner', email: session.user.email, recovery }); });
-      }, 0);
-    });
-    return () => { generation++; data.subscription.unsubscribe(); };
-  }, [queryClient]);
-  return <AuthCtx.Provider value={state}>{children}</AuthCtx.Provider>;
-}
 
 function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return <Localized><section className="rounded-2xl border border-border bg-card p-5 md:p-6"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">{title}</h2>{action}</div>{children}</section></Localized>;
@@ -55,30 +30,36 @@ function Err({ error, retry }: { error: unknown; retry: () => void }) {
 }
 function Empty({ text }: { text: string }) { return <Localized><div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">{text}</div></Localized>; }
 
-function NotConfigured() {
+function Unavailable() {
   return (
-    <Localized><div className="mx-auto max-w-xl px-5 py-20" data-testid="status-admin-not-configured">
+    <Localized><div className="mx-auto max-w-xl px-5 py-20">
       <LangSwitch/>
       <Mark className="h-12 w-12" />
-      <h1 className="font-display mt-6 text-4xl">Owner area not connected</h1>
-      <p className="mt-3 text-lg text-muted-foreground">Supabase credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) are not set for this build, so sign-in and all owner records are unavailable. No demo data is shown.</p>
+      <h1 className="font-display mt-6 text-4xl">Owner area temporarily unavailable</h1>
+      <button className={btn + ' mt-6 mr-4'} onClick={() => window.location.reload()}>Retry</button>
       <Link href="/" className="mt-6 inline-block underline">Back to website</Link>
     </div></Localized>
   );
 }
 
 function Login() {
+  const { callbackFailed } = useContext(AuthCtx);
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [mode, setMode] = useState<'in' | 'reset'>('in');
-  const m = useMutation({ mutationFn: () => mode === 'in' ? signIn(email, pw).then(() => undefined) : requestPasswordReset(email) });
+  const m = useMutation({ mutationFn: async () => {
+    if (mode === 'in') { await signIn(email.trim(), pw); return; }
+    try { await requestPasswordRecovery(email.trim()); }
+    catch (error) { if (!(error instanceof AuthError && error.status === 404)) throw error; }
+  } });
   return (
     <Localized><div className="grid min-h-[100dvh] md:grid-cols-2">
       <div className="absolute right-5 top-5"><LangSwitch/></div>
       <div className="hidden flex-col justify-between bg-primary p-12 text-primary-foreground md:flex">
         <Mark className="h-12 w-12" /><p className="font-display text-5xl leading-tight">Owner workspace.<br /><span className="text-accent">Quietly organised.</span></p>
-        <p className="opacity-70">Sessions are kept in memory only. You will sign in again after reloading.</p>
+        <p className="opacity-70">Sign out when using a shared device.</p>
       </div>
       <form className="mx-auto flex w-full max-w-sm flex-col justify-center gap-4 p-8" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
         <h1 className="font-display text-4xl">{mode === 'in' ? 'Sign in' : 'Reset password'}</h1>
+        {callbackFailed && <p role="alert" className="text-destructive">This link is invalid or has expired.</p>}
         <label>Email<input className={inp} type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" data-testid="input-admin-email" /></label>
         {mode === 'in' && <label>Password<input className={inp} type="password" required value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" data-testid="input-admin-password" /></label>}
         {m.isError && <p role="alert" className="text-destructive">{(m.error as Error).message}</p>}
@@ -98,7 +79,7 @@ export function AdminPage() {
   const [loc] = useLocation();
   useSeo('Owner area', 'Private owner workspace.');
   useEffect(() => { let m = document.querySelector('meta[name="robots"]'); m?.setAttribute('content', 'noindex'); return () => m?.setAttribute('content', 'index, follow'); }, []);
-  if (!isConfigured) return <NotConfigured />;
+  if (auth.status === 'unavailable') return <Unavailable />;
   if (loc === '/admin/reset') return <ResetPage />;
   if (auth.status === 'loading') return <div className="p-10"><Skel /></div>;
   if (auth.status === 'out') return <Login />;
@@ -134,13 +115,24 @@ export function AdminPage() {
 
 function ResetPage() {
   const auth = useContext(AuthCtx);
+  const [, navigate] = useLocation();
   const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('');
-  const m = useMutation({ mutationFn: () => { if (pw !== pw2) throw new Error('Passwords do not match.'); return changePassword(pw); } });
+  const m = useMutation({ mutationFn: async () => {
+    if (pw.length < 12) throw new Error('Use at least 12 characters.');
+    if (pw !== pw2) throw new Error('Passwords do not match.');
+    if (auth.invite) {
+      await acceptInvite(auth.invite, pw);
+      window.location.replace('/admin');
+    } else {
+      await updateUser({ password: pw });
+      navigate('/admin', { replace: true });
+    }
+  } });
   return (
     <Localized><div className="mx-auto max-w-sm px-6 py-20">
       <LangSwitch/>
-      <h1 className="font-display text-4xl">Set a new password</h1>
-      {auth.status === 'loading' ? <Skel /> : auth.status === 'out' ? <p className="mt-4 text-muted-foreground">Open the reset link from your email, or <Link href="/admin" className="underline">sign in</Link> first. The link may have expired.</p> : (
+      <h1 className="font-display text-4xl">{auth.invite ? 'Accept owner invitation' : 'Set a new password'}</h1>
+      {auth.status === 'loading' ? <Skel /> : auth.status !== 'owner' && !auth.invite ? <p className="mt-4 text-muted-foreground">Open the reset link from your email, or <Link href="/admin" className="underline">sign in</Link> first. The link may have expired.</p> : (
         <form className="mt-6 space-y-4" onSubmit={e => { e.preventDefault(); m.mutate(); }}>
           <label className="block">New password (12+ characters)<input className={inp} type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" data-testid="input-new-password" /></label>
           <label className="block">Repeat<input className={inp} type="password" value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" /></label>
@@ -185,6 +177,7 @@ function Enquiries() {
   const m = useMutation({ mutationFn: ({ id, patch }: { id: string; patch: Parameters<typeof updateEnquiry>[1] }) => updateEnquiry(id, patch), onSuccess: () => qc.invalidateQueries({ queryKey: ['enquiries'] }) });
   return (<Localized>
     <h1 className="font-display text-4xl">Enquiries</h1>
+    <NewEnquiry />
     <Panel title={`${rows.length} shown`} action={<button className={btn + ' flex items-center gap-2'} disabled={!q.data?.length} onClick={() => downloadCsv(q.data ?? [], 'enquiries.csv')} data-testid="button-export-enquiries"><Download className="h-4 w-4" />CSV</button>}>
       <div className="mb-4 flex flex-wrap gap-2">
         <label className="relative flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 opacity-50" /><input className={inp + ' pl-9'} placeholder="Search name, phone, locality" value={search} onChange={e => setSearch(e.target.value)} data-testid="input-search" /></label>
@@ -197,6 +190,34 @@ function Enquiries() {
     </Panel>
   </Localized>);
 }
+function NewEnquiry() {
+  const queryClient = useQueryClient();
+  const { lang } = useI18n();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [kind, setKind] = useState<EnquiryKind>('CLINIC');
+  const [source, setSource] = useState<'PHONE' | 'WHATSAPP'>('PHONE');
+  const mutation = useMutation({
+    mutationFn: () => addEnquiry({ name, phone, kind, language: lang, source }),
+    onSuccess: () => { setName(''); setPhone(''); void queryClient.invalidateQueries({ queryKey: ['enquiries'] }); },
+  });
+
+  return <Localized><Panel title="Log an enquiry">
+    <p className="mb-4 text-sm text-muted-foreground">Record a request you received by phone or WhatsApp. Do not enter medical details.</p>
+    <form className="grid items-end gap-3 md:grid-cols-4" onSubmit={event => { event.preventDefault(); mutation.mutate(); }}>
+      <label>Name<input className={inp} required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
+      <label>Phone<input className={inp} type="tel" required maxLength={25} value={phone} onChange={event => setPhone(event.target.value)} /></label>
+      <label>Type<select className={inp} value={kind} onChange={event => setKind(event.target.value as EnquiryKind)}>{['GENERAL', 'CLINIC', 'HOME_VISIT', 'ONLINE'].map(value => <option key={value}>{value}</option>)}</select></label>
+      <label>Source<select className={inp} value={source} onChange={event => setSource(event.target.value as 'PHONE' | 'WHATSAPP')}><option value="PHONE">Phone</option><option value="WHATSAPP">WhatsApp</option></select></label>
+      <div className="flex flex-wrap items-center gap-3 md:col-span-4">
+        <button className={btn} disabled={mutation.isPending}>Save enquiry</button>
+        {mutation.isSuccess && <p role="status">Saved</p>}
+        {mutation.isError && <p role="alert" className="text-destructive">{mutation.error.message}</p>}
+      </div>
+    </form>
+  </Panel></Localized>;
+}
+
 function EnquiryRow({ x, onSave, saving }: { x: Enquiry; onSave: (p: Parameters<typeof updateEnquiry>[1]) => void; saving: boolean }) {
   const [next, setNext] = useState(x.next_action ?? ''); const [fu, setFu] = useState(x.follow_up_at ? toLocal(x.follow_up_at) : '');
   return (
@@ -270,7 +291,7 @@ function Finance() {
     if (!/^\d+(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0) return setErr('Enter a positive rupee amount, up to 2 decimals.');
     if (!desc.trim()) return setErr('Description is required.');
     setErr(''); const [r, p = ''] = amt.split('.');
-    m.mutate({ kind, amount_paise: Number(r) * 100 + Number(p.padEnd(2, '0')), description: desc.trim().slice(0, 300), occurred_at: toUtc(`${date}T12:00`) });
+    m.mutate({ kind, amount_paise: Number(r) * 100 + Number(p.padEnd(2, '0')), description: desc.trim().slice(0, 300), occurred_at: date });
   }
   const totals = (f.data ?? []).reduce((t, r) => ({ ...t, [r.kind]: t[r.kind] + r.amount_paise }), { PAYMENT: 0, EXPENSE: 0 });
   return (<Localized>
@@ -281,14 +302,14 @@ function Finance() {
         <div className="flex rounded-full bg-secondary p-1">{(['PAYMENT', 'EXPENSE'] as const).map(k => <button type="button" key={k} onClick={() => setKind(k)} className={`rounded-full px-3 py-1.5 text-sm ${kind === k ? 'bg-primary text-primary-foreground' : ''}`}>{k}</button>)}</div>
         <label>Amount (INR)<input className={inp} inputMode="decimal" value={amt} onChange={e => setAmt(e.target.value)} data-testid="input-amount" /></label>
         <label>Description<input className={inp} value={desc} onChange={e => setDesc(e.target.value)} data-testid="input-description" /></label>
-        <label>Date<input className={inp} type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+        <label>Date<input className={inp} type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
         <button className={btn} disabled={m.isPending} data-testid="button-add-finance">Add</button>
       </form>
       {(err || m.error) && <p className="mt-2 text-destructive">{err || (m.error as Error).message}</p>}
     </Panel>
     <Panel title="Records" action={<button className={btn + ' flex items-center gap-2'} disabled={!f.data?.length} onClick={() => downloadCsv((f.data ?? []).map(r => ({ ...r, amount_inr: (r.amount_paise / 100).toFixed(2) })), 'finance.csv')}><Download className="h-4 w-4" />CSV</button>}>
       {f.isLoading ? <Skel /> : f.error ? <Err error={f.error} retry={f.refetch} /> : !f.data?.length ? <Empty text="No records yet." /> : (
-        <ul className="divide-y divide-border">{f.data.map(r => <li key={r.id} className="flex justify-between gap-3 py-3"><span>{r.description} <span className="text-sm text-muted-foreground">· {fmt(r.occurred_at)}</span></span><span className={`font-mono ${r.kind === 'EXPENSE' ? 'text-destructive' : 'text-primary'}`}>{r.kind === 'EXPENSE' ? '-' : '+'}{inr(r.amount_paise)}</span></li>)}</ul>)}
+        <ul className="divide-y divide-border">{f.data.map(r => <li key={r.id} className="flex justify-between gap-3 py-3"><span>{r.description} <time dateTime={r.occurred_at} className="text-sm text-muted-foreground">· {r.occurred_at}</time></span><span className={`font-mono ${r.kind === 'EXPENSE' ? 'text-destructive' : 'text-primary'}`}>{r.kind === 'EXPENSE' ? '-' : '+'}{inr(r.amount_paise)}</span></li>)}</ul>)}
     </Panel>
   </Localized>);
 }
@@ -300,7 +321,7 @@ function Content() {
   const existing = q.data?.find(p => p.slug === slug && p.language === lang);
   const [page, setPage] = useState<ContentPage>({ slug, language: lang, title: '', body: '', published: false });
   useEffect(() => { setPage(existing ?? { slug, language: lang, title: '', body: '', published: false }); }, [slug, lang, q.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
-  const m = useMutation({ mutationFn: saveContent, onSuccess: () => { qc.invalidateQueries({ queryKey: ['content-all'] }); qc.invalidateQueries({ queryKey: ['content'] }); } });
+  const m = useMutation({ mutationFn: saveContent, onSuccess: () => { void qc.invalidateQueries({ queryKey: ['content-all'] }); void qc.invalidateQueries({ queryKey: ['public-content'] }); } });
   return (<Localized>
     <h1 className="font-display text-4xl">Content</h1>
     <Panel title="Edit page content">
@@ -319,18 +340,17 @@ function Content() {
 }
 
 function SettingsView() {
-  const qc = useQueryClient(); const q = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const qc = useQueryClient(); const q = useQuery({ queryKey: ['owner-settings'], queryFn: getOwnerSettings });
   const [s, setS] = useState<BusinessSettings | null>(null);
   useEffect(() => { if (q.data && !s) setS(q.data); }, [q.data, s]);
-  const m = useMutation({ mutationFn: saveSettings, onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }) });
+  const m = useMutation({ mutationFn: saveSettings, onSuccess: () => { void qc.invalidateQueries({ queryKey: ['owner-settings'] }); void qc.invalidateQueries({ queryKey: ['settings'] }); } });
   const fields: [keyof BusinessSettings, string][] = [['name', 'Business name'], ['founder', 'Founder'], ['location', 'Location'], ['address', 'Address'], ['phone', 'Phone'], ['whatsapp', 'WhatsApp number (with country code)'], ['email', 'Email'], ['hours', 'Hours'], ['announcement', 'Announcement banner'],['google','Google Business Profile link'],['youtube','YouTube channel link'],['instagram','Instagram profile link']];
-  const integrations = [['Supabase database and auth', isConfigured], ['Cloudflare Turnstile site key', Boolean(turnstileSiteKey)], ['Public phone published', Boolean(q.data?.phone)], ['WhatsApp published', Boolean(q.data?.whatsapp)], ['Contact email published', Boolean(q.data?.email)]] as const;
+  const integrations = [['Owner sign-in', true], ['Dashboard storage', q.isSuccess], ['Public phone published', Boolean(q.data?.phone)], ['WhatsApp published', Boolean(q.data?.whatsapp)], ['Contact email published', Boolean(q.data?.email)]] as const;
   return (<Localized>
     <h1 className="font-display text-4xl">Settings</h1>
     <Panel title="Integration status">
       <ul className="grid gap-2 md:grid-cols-2">{integrations.map(([l, ok]) => <li key={l} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${ok ? 'bg-primary' : 'bg-accent'}`} />{l}: <strong>{ok ? 'configured' : 'missing'}</strong></li>)}</ul>
-      <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />The public request form only works when Supabase, the Turnstile site key, and the server-side submit-enquiry function with its Turnstile secret are all configured. Server-side secrets cannot be verified from this page.</p>
-      <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Plug className="h-4 w-4" />Intended domain: vipmagicalphysio.com (not verified live).</p>
+      <p className="mt-3 text-sm text-muted-foreground">Patients still contact the clinic by phone or WhatsApp. Enquiries are recorded manually in the owner area.</p>
     </Panel>
     <Panel title="Business details">
       {q.error ? <Err error={q.error} retry={q.refetch} /> : q.isLoading || !s ? <Skel /> : (

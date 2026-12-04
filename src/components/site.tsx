@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, ArrowUpRight, Menu, X, Phone, MessageCircle, Info } from 'lucide-react';
-import { getSettings, listContent, isConfigured, type Language } from '@/lib/business';
+import { getSettings, listContent, type Language } from '@/lib/business';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { Localized } from '@/components/localized';
 import { CommunityLinks, whatsappUrl } from '@/components/community';
@@ -14,7 +14,7 @@ export function useSettings() {
 /** Owner-edited published content for a slug; null when not configured or absent. */
 export function useOwnerContent(slug: string) {
   const { lang } = useI18n();
-  const q = useQuery({ queryKey: ['content', lang], queryFn: () => listContent(lang as Language), enabled: isConfigured, retry: false });
+  const q = useQuery({ queryKey: ['public-content', lang], queryFn: () => listContent(lang), retry: false });
   return q.data?.find(p => p.slug === slug && p.published) ?? null;
 }
 

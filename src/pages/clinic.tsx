@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Activity, ArrowDown, ArrowRight, ArrowUpRight, Building2, House, Languages, MapPin, MessageCircle, Phone, Video } from 'lucide-react';
 import { Link, useSearch } from 'wouter';
 import heroImage from '../../site/assets/img/hero-hands.jpg';
-import { useSeo } from '@/components/site';
+import { useOwnerContent, useSeo, useSettings } from '@/components/site';
 import { defaultSettings } from '@/lib/business';
 import { useI18n } from '@/lib/i18n';
 import './clinic.css';
@@ -76,14 +76,15 @@ const careOptions = [
 export function ClinicHome() {
   const { lang, t } = useI18n();
   const text = copy[lang];
+  const ownerContent = useOwnerContent('home');
   useSeo('Physiotherapy in Shirur, Pune', 'Physiotherapy with Dr. Vipul Ahire in Shirur, Pune. Request clinic care, a home visit or an online consultation.');
 
   return <div className="clinic-home">
     <section className="clinic-wrap clinic-hero" aria-labelledby="clinic-title">
       <div className="clinic-hero-copy">
         <p className="clinic-eyebrow"><span className="clinic-dot" />{text.location}</p>
-        <h1 id="clinic-title" data-testid="text-hero-title">{text.headline}<br /><em>{text.headlineAccent}</em></h1>
-        <p className="clinic-hero-intro">{text.intro}</p>
+        <h1 id="clinic-title" data-testid="text-hero-title">{ownerContent?.title || <>{text.headline}<br /><em>{text.headlineAccent}</em></>}</h1>
+        <p className="clinic-hero-intro">{ownerContent?.body || text.intro}</p>
         <div className="clinic-actions">
           <Link href="/book" className="clinic-button" data-testid="link-hero-book">{t('heroCta')}<ArrowUpRight size={18} aria-hidden="true" /></Link>
           <a href="#care" className="clinic-button clinic-button-outline">{text.explore}<ArrowDown size={17} aria-hidden="true" /></a>
@@ -139,10 +140,11 @@ export function ClinicBooking() {
 type CareKind = typeof careOptions[number]['kind'];
 
 function BookingOptions({ initialKind, text, title }: { initialKind: CareKind; text: typeof copy.en; title: string }) {
+  const { data = defaultSettings } = useSettings();
   const [kind, setKind] = useState(initialKind);
   const option = careOptions.find(option => option.kind === kind) ?? careOptions[0];
   const message = `${text.request}\n${text.visitLabel} ${text[option.label]}\n${text.reply}`;
-  const whatsapp = `https://wa.me/${defaultSettings.whatsapp}?text=${encodeURIComponent(message)}`;
+  const whatsapp = `https://wa.me/${data.whatsapp}?text=${encodeURIComponent(message)}`;
 
   return <section className="clinic-wrap clinic-book" aria-labelledby="booking-title">
     <p className="clinic-eyebrow"><span className="clinic-dot" />{text.location}</p>
@@ -160,7 +162,7 @@ function BookingOptions({ initialKind, text, title }: { initialKind: CareKind; t
     </fieldset>
     <div className="clinic-actions">
       <a className="clinic-button" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} aria-hidden="true" />{text.whatsappAction}<ArrowUpRight size={18} aria-hidden="true" /></a>
-      <a className="clinic-button clinic-button-outline" href={`tel:${defaultSettings.phone.replace(/\s/g, '')}`}><Phone size={17} aria-hidden="true" />{text.call}</a>
+      <a className="clinic-button clinic-button-outline" href={`tel:${data.phone.replace(/[^\d+]/g, '')}`}><Phone size={17} aria-hidden="true" />{text.call}</a>
     </div>
     <p className="clinic-book-note">{text.bookingNote}</p>
   </section>;
