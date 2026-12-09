@@ -33,7 +33,7 @@ for(const [route,title,description] of pages){
     .replace(/<meta name="description"[^>]*>/,`<meta name="description" content="${escape(description)}">`)
     .replace(/<meta property="og:title"[^>]*>/,`<meta property="og:title" content="${escape(title)} | VIP MAGICAL PHYSIO">`)
     .replace(/<meta property="og:description"[^>]*>/,`<meta property="og:description" content="${escape(description)}">`);
-  html=html.replace('</head>',`<link rel="canonical" href="${escape(url)}"><meta property="og:url" content="${escape(url)}"><meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="${escape(site)}/images/hero-movement.jpg"></head>`);
+  html=html.replace('</head>',`<link rel="canonical" href="${escape(url)}"><meta property="og:url" content="${escape(url)}"><meta property="og:image" content="${escape(site)}/apple-touch-icon.png"></head>`);
   // A factual static fallback is available without JS; React replaces it on mount.
   html=html.replace('<div id="root"></div>',`<div id="root"><main style="max-width:760px;margin:60px auto;padding:24px;font:20px/1.7 sans-serif;color:#19483f"><p>VIP MAGICAL PHYSIO · Shirur, Pune</p><h1>${escape(title)}</h1><p>${escape(description)}</p><p>Dr. Vipul Ahire (Physio) · English, Hindi and Marathi</p><nav><a href="/">Home</a> · <a href="/services">Services</a> · <a href="/book">Request an appointment</a> · <a href="/privacy">Privacy</a></nav><p>Enable JavaScript to use request forms and language switching. Online requests require the business owner to configure Supabase and spam protection. If you have urgent medical concerns, seek local medical assistance rather than using this form.</p></main></div>`);
   const dir=route==='/'?output:path.join(output,route);
