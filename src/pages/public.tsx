@@ -39,7 +39,7 @@ export function HomePage() {
           </div>
           <div className="rise relative" style={{ animationDelay: '200ms' }}>
             <div className="absolute -inset-4 rounded-[3rem] bg-secondary sway" aria-hidden />
-            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={800} height={1000} fetchPriority="high" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover" />
+            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={560} height={700} fetchPriority="high" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover" />
             <p className="relative mt-3 text-sm text-muted-foreground">Dr. Vipul Ahire (Physio)</p>
           </div>
         </div>
@@ -126,8 +126,8 @@ export function AboutPage() {
   return (<Localized>
     <PageHero kicker="About" title={owner?.title || 'Honest care, at a human pace.'} intro="VIP MAGICAL PHYSIO is led by Dr. Vipul Ahire (Physio) in Shirur, Pune District." />
     <section className="mx-auto grid max-w-5xl gap-12 px-5 py-16 md:grid-cols-[220px_1fr]">
-      <figure className="max-w-xs md:max-w-none">
-        <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-[2rem] object-cover" />
+      <figure className="w-full max-w-[220px]">
+        <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={560} height={700} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-[2rem] object-cover" />
         <figcaption className="mt-3 text-sm text-muted-foreground">Dr. Vipul Ahire (Physio)</figcaption>
       </figure>
       <div>
