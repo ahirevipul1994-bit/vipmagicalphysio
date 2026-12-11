@@ -1,15 +1,49 @@
-import { Link, useParams } from 'wouter';
-import { ArrowRight, ArrowUpRight, Building2, Home as HomeIcon, MonitorSmartphone, Ear, MessageSquareText, Users, Signpost, BookOpen, Lock } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'wouter';
+import { ArrowRight, ArrowUpRight, Building2, Home as HomeIcon, MonitorSmartphone, Ear, MessageSquareText, Users, Signpost, BookOpen, Lock, MessageCircle, Printer } from 'lucide-react';
 import { services, type EnquiryKind } from '@/lib/business';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { serviceDetails, education, articles, ebooks, faqs } from '@/lib/content';
-import { PageHero, Reveal, ReviewBanner, ContactActions, useSeo, useOwnerContent, useSettings } from '@/components/site';
+import { PageHero, Reveal, ReviewBanner, ContactActions, Mark, useSeo, useOwnerContent, useSettings } from '@/components/site';
 import { RequestForm } from '@/components/request-form';
 import NotFound from '@/pages/not-found';
 import { Localized } from '@/components/localized';
 import { CommunityLinks, ServiceVideos, WhatsAppAppointment } from '@/components/community';
+import { profiles } from '@/lib/profiles';
 
 const founderPortrait = `${import.meta.env.BASE_URL}images/dr-vipul-ahire.webp`;
+const appointmentOptions: [EnquiryKind, TKey, TKey, typeof Building2][] = [['CLINIC', 'clinic', 'clinicBody', Building2], ['HOME_VISIT', 'homeVisit', 'homeBody', HomeIcon], ['ONLINE', 'online', 'onlineBody', MonitorSmartphone]];
+
+function GoogleReviewLink() {
+  const { t } = useI18n();
+  return <a href={profiles.review} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-2 rounded-full bg-[#f2b33d] px-5 py-3 font-bold text-[#0e2742] hover:bg-[#ffd478]">{t('reviewAction')}<ArrowUpRight size={18} aria-hidden="true" /></a>;
+}
+
+function ReviewStrip() {
+  const { t } = useI18n();
+  return <section className="mx-auto max-w-7xl px-5 pb-6">
+    <div className="flex flex-col items-start gap-4 rounded-[1.75rem] bg-[#0e2742] p-6 text-white sm:flex-row sm:flex-wrap sm:items-center sm:gap-6 sm:p-8">
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-[#f2b33d]"><MessageCircle size={26} aria-hidden="true" /></span>
+      <div className="flex-1 sm:min-w-64"><h2 className="font-display text-3xl font-bold leading-tight">{t('reviewTitle')}</h2><p className="mt-1 text-lg text-blue-100">{t('reviewBody')}</p></div>
+      <GoogleReviewLink />
+    </div>
+  </section>;
+}
+
+export function ReviewsPage() {
+  const { t } = useI18n();
+  useSeo(t('reviews'), t('reviewBody'));
+  return <>
+    <PageHero kicker={t('reviews')} title={t('reviewTitle')} intro={t('reviewBody')} />
+    <section className="clinic-review-poster mx-auto mt-10 max-w-xl rounded-[1.75rem] border border-border bg-card p-8 text-center">
+      <Mark className="mx-auto size-16" />
+      <p className="font-display mt-3 text-xl font-semibold">VIP MAGICAL PHYSIO</p>
+      <h2 className="font-display mt-2 text-3xl font-bold">{t('reviewScan')}</h2>
+      <img src={`${import.meta.env.BASE_URL}images/google-review-qr.svg`} width={256} height={256} alt={t('reviewScan')} className="mx-auto my-5 size-52" />
+      <div className="flex flex-wrap justify-center gap-3 print:hidden"><GoogleReviewLink /><button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full border border-primary px-5 py-3 font-semibold hover:bg-secondary"><Printer size={18} aria-hidden="true" />{t('reviewPrint')}</button></div>
+    </section>
+    <CommunityLinks />
+  </>;
+}
 
 function OwnerBody({ slug, fallback }: { slug: string; fallback: string[] }) {
   const page = useOwnerContent(slug);
@@ -19,43 +53,50 @@ function OwnerBody({ slug, fallback }: { slug: string; fallback: string[] }) {
 
 export function HomePage() {
   const { t } = useI18n();
+  const { data } = useSettings();
   useSeo('Physiotherapy in Shirur, Pune', 'Ethical physiotherapy for older adults and caregivers in Shirur, Pune with Dr. Vipul Ahire (Physio). Request clinic, home visit or online consultation.');
   const owner = useOwnerContent('home');
-  const ways: [EnquiryKind, TKey, TKey, typeof Building2][] = [['CLINIC', 'clinic', 'clinicBody', Building2], ['HOME_VISIT', 'homeVisit', 'homeBody', HomeIcon], ['ONLINE', 'online', 'onlineBody', MonitorSmartphone]];
   const promises: [TKey, TKey, typeof Ear][] = [['p1', 'p1b', Ear], ['p2', 'p2b', MessageSquareText], ['p3', 'p3b', Users], ['p4', 'p4b', Signpost]];
   return (
     <Localized>
       <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:pt-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-10 md:grid-cols-[1.15fr_1fr] md:gap-12 md:py-16">
           <div>
-            <p className="rise text-sm font-semibold uppercase tracking-[0.18em] text-accent">{t('heroKicker')}</p>
-            <h1 className="rise font-display mt-4 text-5xl font-semibold leading-[1.02] md:text-7xl" style={{ animationDelay: '90ms' }} data-testid="text-hero-title">{owner?.title || t('heroTitle')}</h1>
-            <p className="rise mt-6 max-w-xl text-xl text-muted-foreground" style={{ animationDelay: '180ms' }}>{owner?.body || t('heroBody')}</p>
+            <p className="rise clinic-kicker">{t('heroKicker')}</p>
+            <h1 className="rise font-display mt-4 text-5xl font-bold leading-[1.03] sm:text-6xl lg:text-[5.3rem]" style={{ animationDelay: '90ms' }} data-testid="text-hero-title">{owner?.title || <>{t('taglineFirst')}<span className="block text-accent">{t('taglineSecond')}</span></>}</h1>
+            <p className="rise mt-5 max-w-xl text-xl text-muted-foreground" style={{ animationDelay: '180ms' }}>{owner?.body || t('heroBody')}</p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: '260ms' }}>
               <Link href="/book" data-testid="link-hero-book" className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-lg font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5">{t('heroCta')}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></Link>
               <Link href="/services" data-testid="link-hero-services" className="inline-flex items-center rounded-full border-2 border-primary px-7 py-4 text-lg font-semibold">{t('heroSecondary')}</Link>
             </div>
-            <p className="rise mt-6 text-sm text-muted-foreground" style={{ animationDelay: '320ms' }}>Dr. Vipul Ahire (Physio) &middot; English, हिन्दी, मराठी</p>
+            <div className="rise mt-4 flex flex-wrap gap-x-5 gap-y-2 text-base font-semibold text-accent" style={{ animationDelay: '320ms' }}>
+              <Link className="underline underline-offset-4" href="/book?kind=HOME_VISIT">{t('homeVisit')}</Link>
+              <Link className="underline underline-offset-4" href="/book?kind=ONLINE">{t('online')}</Link>
+            </div>
           </div>
-          <div className="rise relative" style={{ animationDelay: '200ms' }}>
-            <div className="absolute -inset-4 rounded-[3rem] bg-secondary sway" aria-hidden />
-            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={560} height={700} fetchPriority="high" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover" />
-            <p className="relative mt-3 text-sm text-muted-foreground">Dr. Vipul Ahire (Physio)</p>
-          </div>
+          <figure className="rise relative isolate mx-auto w-full max-w-[30rem] pr-5 sm:pr-14" style={{ animationDelay: '200ms' }}>
+            <div className="absolute right-0 top-5 -z-10 size-32 rounded-full bg-[#f2b33d] sm:size-44" aria-hidden="true" />
+            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={560} height={700} fetchPriority="high" className="aspect-[4/4.65] w-full rounded-t-[48%] rounded-b-[1.75rem] bg-secondary object-cover object-top" />
+            <figcaption className="absolute bottom-4 right-0 max-w-[86%] rounded-2xl border-l-4 border-accent bg-card px-5 py-3 shadow-[0_8px_28px_#14365c26] sm:bottom-7">
+              <p className="font-display text-xl font-bold leading-tight">{data?.founder ?? 'Dr. Vipul Ahire (Physio)'}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{(data?.languages ?? ['English', 'हिन्दी', 'मराठी']).join(' · ')}</p>
+            </figcaption>
+          </figure>
         </div>
       </section>
+      <ReviewStrip />
 
-      <section className="bg-primary py-20 text-primary-foreground">
+      <section className="py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-5">
-          <Reveal><h2 className="font-display text-4xl md:text-5xl">{t('waysTitle')}</h2></Reveal>
-          <div className="mt-10 grid gap-5 md:grid-cols-[1.3fr_1fr_1fr]">
-            {ways.map(([k, title, body, Icon], i) => (
+          <Reveal><p className="clinic-kicker">{t('book')}</p><h2 className="font-display mt-2 text-4xl font-bold md:text-5xl">{t('waysTitle')}</h2></Reveal>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {appointmentOptions.map(([k, title, body, Icon], i) => (
               <Reveal key={k} delay={i * 90}>
-                <Link href={`/book?kind=${k}`} data-testid={`link-way-${k}`} className={`lift group flex h-full flex-col rounded-3xl p-7 ${i === 0 ? 'bg-accent text-accent-foreground' : 'bg-primary-foreground/10'}`}>
-                  <Icon className="h-9 w-9" />
-                  <h3 className="font-display mt-6 text-2xl">{t(title)}</h3>
-                  <p className="mt-2 opacity-85">{t(body)}</p>
-                  <ArrowUpRight className="mt-auto self-end pt-4 h-10 w-10 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
+                <Link href={`/book?kind=${k}`} data-testid={`link-way-${k}`} className="lift group flex h-full flex-col rounded-[1.75rem] border border-border bg-card p-7">
+                  <span className="grid size-14 place-items-center rounded-2xl bg-accent/10 text-accent"><Icon size={26} aria-hidden="true" /></span>
+                  <h3 className="font-display mt-5 text-3xl font-bold">{t(title)}</h3>
+                  <p className="mt-2 text-lg text-muted-foreground">{t(body)}</p>
+                  <span className="mt-auto inline-flex items-center gap-2 pt-5 font-bold text-accent">{t('book')}<ArrowUpRight size={18} aria-hidden="true" /></span>
                 </Link>
               </Reveal>
             ))}
@@ -146,11 +187,11 @@ export function ServicesPage() {
   useSeo('Physiotherapy services', 'Orthopaedic, neurological, post-operative, geriatric, home visit and online physiotherapy services in Shirur, Pune.');
   return (<Localized>
     <PageHero kicker="Services" title="Six ways we can help you move." intro="Every plan starts with an individual assessment. Nothing here is a promise of a specific result." />
-    <section className="mx-auto grid max-w-7xl gap-5 px-5 py-16 md:grid-cols-2">
+    <section className="mx-auto grid max-w-7xl gap-5 px-5 py-16 sm:grid-cols-2 lg:grid-cols-3">
       {services.map((s, i) => (
         <Reveal key={s.slug} delay={(i % 2) * 80}>
           <Link href={`/services/${s.slug}`} data-testid={`card-service-${s.slug}`} className="lift group flex h-full flex-col rounded-3xl border border-border bg-card p-8">
-            <span className="font-display text-accent">{String(i + 1).padStart(2, '0')}</span>
+            <span className="font-display grid size-10 place-items-center rounded-full bg-accent/10 font-bold text-accent">{String(i + 1).padStart(2, '0')}</span>
             <h2 className="font-display mt-3 text-3xl">{s.name}</h2>
             <p className="mt-2 text-lg text-muted-foreground">{s.description}</p>
             <span className="mt-auto inline-flex items-center gap-2 pt-6 font-semibold text-primary">Learn more <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
@@ -175,7 +216,7 @@ export function ServiceDetailPage() {
       <div><h2 className="font-display text-3xl">Who it may help</h2><ul className="mt-5 space-y-3 text-lg">{d.forWhom.map(x => <li key={x} className="flex gap-3"><span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-accent" />{x}</li>)}</ul></div>
       <div><h2 className="font-display text-3xl">How we approach it</h2><ol className="mt-5 space-y-4 text-lg">{d.approach.map((x, i) => <li key={x} className="flex gap-4"><span className="font-display text-2xl text-accent">{i + 1}</span>{x}</li>)}</ol></div>
       <p className="rounded-2xl bg-secondary p-6 text-lg md:col-span-2">{d.note}</p>
-      <div className="space-y-6 md:col-span-2"><h2 className="font-display mb-6 text-3xl">Request this service</h2><WhatsAppAppointment/><RequestForm defaultKind={kind} defaultService={s.slug} /></div>
+      <div className="space-y-6 md:col-span-2"><h2 className="font-display mb-6 text-3xl">Request this service</h2><WhatsAppAppointment topic={s.name} /><RequestForm defaultKind={kind} defaultService={s.slug} /></div>
     </section>
     <ServiceVideos service={slug}/>
   </Localized>);
@@ -213,16 +254,23 @@ export function BlogPage() {
 }
 
 export function EbooksPage() {
-  useSeo('eBooks (coming later)', 'Planned plain-language guides. Not yet available.');
+  const { t } = useI18n();
+  useSeo('Dard E Body Care eBooks', 'Planned plain-language guides. Not yet available.');
   return (<Localized>
-    <PageHero kicker="eBooks" title="Guides in preparation." intro="These titles are planned and not yet available. There is no checkout or payment on this website." />
-    <section className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">
+    <PageHero kicker={t('ebooks')} title="Dard E Body Care" intro="These titles are planned and not yet available. There is no checkout or payment on this website." />
+    <section className="mx-auto grid max-w-7xl gap-6 px-5 py-14 sm:grid-cols-2 lg:grid-cols-3">
       {ebooks.map((b, i) => (
-        <div key={b.title} className="flex flex-col rounded-3xl border border-border bg-card p-6" data-testid={`card-ebook-${i}`}>
-          <div className={`grid aspect-[3/4] place-items-center rounded-2xl p-6 text-center ${['bg-primary text-primary-foreground', 'bg-accent text-accent-foreground', 'bg-secondary'][i]}`}><span className="font-display text-3xl">{b.title}</span></div>
-          <p className="mt-4 flex-1 text-muted-foreground">{b.blurb}</p>
-          <span className="mt-4 inline-flex items-center gap-2 self-start rounded-full bg-muted px-4 py-2 text-sm font-medium"><Lock className="h-4 w-4" />Not yet available</span>
-        </div>
+        <article key={b.title} className="flex flex-col overflow-hidden rounded-[1.75rem] border border-border bg-card" data-testid={`card-ebook-${i}`}>
+          <div className={`grid min-h-64 place-items-center p-7 ${['bg-[#f3ebdd]', 'bg-[#dff1ee]', 'bg-[#fff3d6]'][i]}`}>
+            <div className={`flex aspect-[3/4] w-36 flex-col justify-between rounded-l-md rounded-r-xl border-l-8 border-black/15 p-4 shadow-lg ${['bg-primary text-white', 'bg-accent text-white', 'bg-[#f2b33d] text-[#0e2742]'][i]}`}>
+              <BookOpen size={20} aria-hidden="true" /><h2 className="font-display text-xl font-bold leading-tight">{b.title}</h2>
+            </div>
+          </div>
+          <div className="flex flex-1 flex-col gap-4 p-6">
+            <p className="flex-1 text-lg text-muted-foreground">{b.blurb}</p>
+            <span className="inline-flex items-center gap-2 self-start rounded-full bg-secondary px-4 py-2 text-sm font-semibold"><Lock className="h-4 w-4" aria-hidden="true" />Not yet available</span>
+          </div>
+        </article>
       ))}
     </section>
   </Localized>);
@@ -257,12 +305,22 @@ export function ContactPage() {
 }
 
 export function BookPage() {
+  const { t } = useI18n();
   useSeo('Request an appointment', 'Request a clinic, home visit or online physiotherapy appointment. Requests are confirmed personally.');
-  const k = new URLSearchParams(window.location.search).get('kind');
+  const [searchParams] = useSearchParams();
+  const k = searchParams.get('kind');
   const kind: EnquiryKind = k === 'CLINIC' || k === 'HOME_VISIT' || k === 'ONLINE' ? k : 'CLINIC';
+  const selected = appointmentOptions.find(([option]) => option === kind) ?? appointmentOptions[0];
   return (<Localized>
-    <PageHero kicker="Request" title="Request an appointment." intro="Tell us a little about what you need. We will contact you to confirm a time. Submitting this form does not confirm an appointment." />
-    <section className="mx-auto max-w-4xl space-y-6 px-5 py-14"><WhatsAppAppointment/><RequestForm defaultKind={kind} /></section>
+    <PageHero kicker={t('book')} title="Request an appointment." intro={t('requestNote')} />
+    <section className="mx-auto max-w-7xl space-y-8 px-5 py-12">
+      <nav className="grid gap-3 sm:grid-cols-3" aria-label={t('waysTitle')}>
+        {appointmentOptions.map(([option, title, body, Icon]) => <Link key={option} href={`/book?kind=${option}`} aria-current={option === kind ? 'page' : undefined} className={`rounded-2xl border p-4 ${option === kind ? 'border-accent bg-accent/10' : 'border-border bg-card hover:border-accent'}`}>
+          <span className="flex items-center gap-2 font-bold text-accent"><Icon size={20} aria-hidden="true" />{t(title)}</span><span className="mt-1 block text-muted-foreground">{t(body)}</span>
+        </Link>)}
+      </nav>
+      <div className="grid items-start gap-6 lg:grid-cols-2"><WhatsAppAppointment topic={t(selected[1])} /><RequestForm key={kind} defaultKind={kind} /></div>
+    </section>
   </Localized>);
 }
 

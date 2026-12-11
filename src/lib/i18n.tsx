@@ -3,6 +3,9 @@ import type { Language } from '@/lib/business';
 
 const dict = {
   en: {
+    taglineFirst: 'Move better.', taglineSecond: 'Live better.', reviews: 'Reviews',
+    reviewTitle: 'Your experience matters.', reviewBody: 'If you’ve visited us, share an honest review on Google. Your feedback helps other people in Shirur decide where to seek care.', reviewAction: 'Leave a Google review',
+    reviewScan: 'Scan to leave a Google review', reviewPrint: 'Print review poster',
     videos: 'Videos', home: 'Home', about: 'About', services: 'Services', education: 'Learn', blog: 'Articles', ebooks: 'eBooks', faqs: 'FAQs', contact: 'Contact', book: 'Request a visit',
     pain: 'Understanding pain', exercise: 'Exercise basics', ageing: 'Healthy ageing',
     heroKicker: 'Physiotherapy in Shirur, Pune District',
@@ -24,6 +27,9 @@ const dict = {
     required: 'Required', chooseService: 'Choose a service', notSure: 'Not sure yet',
   },
   hi: {
+    taglineFirst: 'बेहतर चलें।', taglineSecond: 'बेहतर जिएँ।', reviews: 'समीक्षाएँ',
+    reviewTitle: 'आपका अनुभव मायने रखता है।', reviewBody: 'अगर आप क्लिनिक आ चुके हैं, तो Google पर अपना सच्चा अनुभव साझा करें। आपकी राय से शिरूर के दूसरे लोगों को देखभाल का सही विकल्प चुनने में मदद मिलती है।', reviewAction: 'Google पर समीक्षा लिखें',
+    reviewScan: 'Google पर समीक्षा लिखने के लिए स्कैन करें', reviewPrint: 'समीक्षा पोस्टर प्रिंट करें',
     videos: 'वीडियो',
     home: 'होम', about: 'परिचय', services: 'सेवाएँ', education: 'जानकारी', blog: 'लेख', ebooks: 'ई-बुक्स', faqs: 'सामान्य प्रश्न', contact: 'संपर्क', book: 'मुलाक़ात का अनुरोध',
     pain: 'दर्द को समझें', exercise: 'व्यायाम की मूल बातें', ageing: 'स्वस्थ बढ़ती उम्र',
@@ -46,6 +52,9 @@ const dict = {
     required: 'आवश्यक', chooseService: 'सेवा चुनें', notSure: 'अभी पक्का नहीं',
   },
   mr: {
+    taglineFirst: 'अधिक सहज हालचाल.', taglineSecond: 'अधिक चांगले जीवन.', reviews: 'अभिप्राय',
+    reviewTitle: 'तुमचा अनुभव महत्त्वाचा आहे.', reviewBody: 'तुम्ही आमच्या क्लिनिकला भेट दिली असेल, तर Google वर प्रामाणिक अभिप्राय द्या. तुमच्या अभिप्रायामुळे शिरूरमधील इतरांना योग्य उपचाराची जागा निवडण्यास मदत होते.', reviewAction: 'Google वर अभिप्राय द्या',
+    reviewScan: 'Google वर अभिप्राय देण्यासाठी स्कॅन करा', reviewPrint: 'अभिप्राय पोस्टर छापा',
     videos: 'व्हिडिओ',
     home: 'मुख्यपृष्ठ', about: 'ओळख', services: 'सेवा', education: 'माहिती', blog: 'लेख', ebooks: 'ई-पुस्तके', faqs: 'प्रश्नोत्तरे', contact: 'संपर्क', book: 'भेटीची विनंती',
     pain: 'वेदना समजून घ्या', exercise: 'व्यायामाची मूलतत्त्वे', ageing: 'निरोगी वृद्धत्व',

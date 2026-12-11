@@ -7,11 +7,12 @@ import { profiles, channelPlaylists, featuredVideos } from '@/lib/profiles';
 import { useSettings } from '@/components/site';
 import { Localized } from '@/components/localized';
 
-export function whatsappUrl(number: string, language: string) {
+export function whatsappUrl(number: string, language: string, topic?: string) {
   const message = language === 'mr' ? 'नमस्कार, मला VIP MAGICAL PHYSIO येथे अपॉइंटमेंटची विनंती करायची आहे. कृपया उपलब्ध वेळ कळवा.'
     : language === 'hi' ? 'नमस्ते, मुझे VIP MAGICAL PHYSIO में अपॉइंटमेंट का अनुरोध करना है। कृपया उपलब्ध समय बताएं.'
     : 'Hello, I would like to request an appointment with VIP MAGICAL PHYSIO. Please let me know the available times.';
-  return `https://wa.me/${number.replace(/\D/g,'')}?text=${encodeURIComponent(message)}`;
+  const subject = language === 'mr' ? 'विषय' : language === 'hi' ? 'विषय' : 'Topic';
+  return `https://wa.me/${number.replace(/\D/g,'')}?text=${encodeURIComponent(topic ? `${message}\n${subject}: ${topic}` : message)}`;
 }
 function safeProfile(value: string | undefined, hosts: string | string[], fallback: string) {
   try { const u = new URL(value || fallback); return u.protocol === 'https:' && [hosts].flat().some(host=>u.hostname === host || u.hostname.endsWith('.'+host)) ? u.href : fallback; }
@@ -30,13 +31,13 @@ export function CommunityLinks({compact = false}: {compact?: boolean}) {
     {!compact && <p className="mt-3 text-sm text-muted-foreground">The Google link opens the business profile, not a prefilled review form. Choose the review option on Google.</p>}
   </section></Localized>;
 }
-export function WhatsAppAppointment() {
+export function WhatsAppAppointment({ topic }: { topic?: string } = {}) {
   const {lang} = useI18n(); const {data} = useSettings();
   const number = data?.whatsapp || profiles.whatsapp;
   return <Localized><div className="rounded-2xl border border-primary/30 bg-secondary p-5">
     <h2 className="font-display text-2xl">Prefer WhatsApp?</h2>
     <p className="mt-2 text-muted-foreground">Request a visit directly on WhatsApp Business. We will reply to confirm availability. Please do not send medical records.</p>
-    <a href={whatsappUrl(number,lang)} target="_blank" rel="noopener noreferrer" data-testid="link-whatsapp-appointment" className="mt-4 inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl bg-primary px-5 py-3 font-semibold text-primary-foreground"><MessageCircle size={19}/><span>Request on WhatsApp</span><span>{number.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'')}</span></a>
+    <a href={whatsappUrl(number,lang,topic && translate(topic, lang))} target="_blank" rel="noopener noreferrer" data-testid="link-whatsapp-appointment" className="mt-4 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-accent px-5 py-3 font-semibold text-accent-foreground"><MessageCircle size={19}/><span>Request on WhatsApp</span><span>{number.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'')}</span></a>
   </div></Localized>;
 }
 function VideoCard({video}: {video: typeof featuredVideos[number]}) {
