@@ -1,6 +1,7 @@
 /** Owner-supplied public business profiles. No account access or automated messaging. */
 export const profiles = {
   google: 'https://share.google/0vZTRWXueTNG8861z',
+  review: 'https://g.page/r/CVNq5MC_yrQaECE/review',
   youtube: 'https://www.youtube.com/@DrVipulAhireOfficial',
   instagram: 'https://www.instagram.com/physiotherapist_shirur/',
   whatsapp: '918624860808',

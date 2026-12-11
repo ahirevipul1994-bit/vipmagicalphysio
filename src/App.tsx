@@ -7,7 +7,7 @@ import NotFound from '@/pages/not-found';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { I18nProvider } from '@/lib/i18n';
 import { PublicShell } from '@/components/site';
-import { HomePage, AboutPage, ServicesPage, ServiceDetailPage, EducationPage, BlogPage, EbooksPage, FaqsPage, ContactPage, BookPage, PolicyPage, VideosPage } from '@/pages/public';
+import { HomePage, AboutPage, ServicesPage, ServiceDetailPage, EducationPage, BlogPage, EbooksPage, FaqsPage, ContactPage, BookPage, PolicyPage, VideosPage, ReviewsPage } from '@/pages/public';
 import { AdminPage, AdminAuthProvider } from '@/pages/admin';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000, refetchOnWindowFocus: true, refetchInterval: 60000 } } });
@@ -30,6 +30,7 @@ function Router() {
           <Route path="/blog" component={BlogPage} />
           <Route path="/videos" component={VideosPage} />
           <Route path="/ebooks" component={EbooksPage} />
+          <Route path="/reviews" component={ReviewsPage} />
           <Route path="/faqs" component={FaqsPage} />
           <Route path="/contact" component={ContactPage} />
           <Route path="/book" component={BookPage} />
