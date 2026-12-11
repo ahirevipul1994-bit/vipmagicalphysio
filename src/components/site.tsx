@@ -131,6 +131,7 @@ export function SiteFooter() {
           <Link href="/privacy" className="opacity-85 hover:opacity-100">{t('privacy')}</Link>
           <Link href="/terms" className="opacity-85 hover:opacity-100">{t('terms')}</Link>
           <Link href="/refund" className="opacity-85 hover:opacity-100">{t('refund')}</Link>
+          <a href="/downloads/" className="opacity-85 hover:opacity-100">{t('projectBrief')}</a>
           <Link href="/admin" data-testid="link-owner" className="mt-4 text-sm opacity-60 hover:opacity-100">{t('owner')}</Link>
         </div>
       </div>
