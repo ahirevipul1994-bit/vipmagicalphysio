@@ -2,6 +2,16 @@
  * content are not machine-translated; owner content is already selected by language.
  */
 export const copy: Record<string, readonly [string,string]> = {
+  'Owner System':['मालिक का डैशबोर्ड','मालकाचा डॅशबोर्ड'],
+  'Private clinic workspace':['क्लिनिक का निजी कार्यक्षेत्र','क्लिनिकचे खाजगी कार्यक्षेत्र'],
+  'Sign out when you finish using a shared device.':['साझा डिवाइस पर काम पूरा होने पर साइन आउट करें।','सामायिक उपकरणावरील काम संपल्यावर साइन आउट करा.'],
+  'That sign-in link could not be used. Sign in or request a new reset link.':['यह साइन-इन लिंक इस्तेमाल नहीं हो सका। साइन इन करें या नया रीसेट लिंक माँगें।','ही साइन-इन लिंक वापरता आली नाही. साइन इन करा किंवा नवीन रीसेट लिंक मागवा.'],
+  'A clinic owner or administrator role is required to access records.':['रिकॉर्ड देखने के लिए क्लिनिक के मालिक या व्यवस्थापक की भूमिका आवश्यक है।','नोंदी पाहण्यासाठी क्लिनिकचा मालक किंवा प्रशासक असणे आवश्यक आहे.'],
+  'Public contact options':['सार्वजनिक संपर्क के विकल्प','सार्वजनिक संपर्काचे पर्याय'],
+  'Search by name, phone or reference':['नाम, फ़ोन या संदर्भ से खोजें','नाव, फोन किंवा संदर्भ क्रमांकाने शोधा'],
+  'Search enquiries':['अनुरोध खोजें','चौकशा शोधा'],
+  'Check your contact and appointment details and try again.':['संपर्क और अपॉइंटमेंट की जानकारी जाँचकर फिर कोशिश करें।','संपर्क आणि अपॉइंटमेंटची माहिती तपासून पुन्हा प्रयत्न करा.'],
+  'Your request could not be saved. Please try again or contact the clinic directly.':['आपका अनुरोध सहेजा नहीं जा सका। फिर कोशिश करें या क्लिनिक से सीधे संपर्क करें।','तुमची विनंती जतन करता आली नाही. पुन्हा प्रयत्न करा किंवा थेट क्लिनिकशी संपर्क साधा.'],
   'Request on WhatsApp':['WhatsApp पर अनुरोध करें','WhatsApp वर विनंती करा'],
   'Locality (required)':['इलाका (आवश्यक)','परिसर (आवश्यक)'],
   'enquiries':['अनुरोध','चौकशा'],

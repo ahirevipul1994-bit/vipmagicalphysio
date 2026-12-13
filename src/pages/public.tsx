@@ -59,8 +59,8 @@ export function HomePage() {
   const promises: [TKey, TKey, typeof Ear][] = [['p1', 'p1b', Ear], ['p2', 'p2b', MessageSquareText], ['p3', 'p3b', Users], ['p4', 'p4b', Signpost]];
   return (
     <Localized>
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-10 md:grid-cols-[1.15fr_1fr] md:gap-12 md:py-16">
+      <section className="clinic-handoff-hero relative isolate overflow-hidden border-b border-border">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-10 md:grid-cols-[1.2fr_1fr] md:gap-12 md:py-20">
           <div>
             <p className="rise clinic-kicker">{t('heroKicker')}</p>
             <h1 className="rise font-display mt-4 text-5xl font-bold leading-[1.03] sm:text-6xl lg:text-[5.3rem]" style={{ animationDelay: '90ms' }} data-testid="text-hero-title">{owner?.title || <>{t('taglineFirst')}<span className="block text-accent">{t('taglineSecond')}</span></>}</h1>
@@ -75,8 +75,8 @@ export function HomePage() {
             </div>
           </div>
           <figure className="rise relative isolate mx-auto w-full max-w-[30rem] pr-5 sm:pr-14" style={{ animationDelay: '200ms' }}>
-            <div className="absolute right-0 top-5 -z-10 size-32 rounded-full bg-[#f2b33d] sm:size-44" aria-hidden="true" />
-            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={560} height={700} fetchPriority="high" className="aspect-[4/4.65] w-full rounded-t-[48%] rounded-b-[1.75rem] bg-secondary object-cover object-top" />
+            <div className="absolute bottom-12 right-0 top-5 -z-10 w-2/3 rounded-[2.5rem] bg-[#c61927]" aria-hidden="true" />
+            <img src={founderPortrait} alt="Dr. Vipul Ahire (Physio)" width={560} height={700} fetchPriority="high" className="aspect-[4/4.5] w-full rounded-[2.5rem] border-4 border-white bg-secondary object-cover object-top shadow-xl" />
             <figcaption className="absolute bottom-4 right-0 max-w-[86%] rounded-2xl border-l-4 border-accent bg-card px-5 py-3 shadow-[0_8px_28px_#14365c26] sm:bottom-7">
               <p className="font-display text-xl font-bold leading-tight">{data?.founder ?? 'Dr. Vipul Ahire (Physio)'}</p>
               <p className="mt-1 text-sm text-muted-foreground">{(data?.languages ?? ['English', 'हिन्दी', 'मराठी']).join(' · ')}</p>
@@ -115,10 +115,12 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-secondary/60 py-20">
+      <section className="border-y border-border bg-secondary/60 py-20">
         <div className="mx-auto max-w-7xl px-5">
           <div className="flex items-end justify-between gap-4"><h2 className="font-display text-4xl md:text-5xl">{t('services')}</h2><Link href="/services" className="font-semibold text-accent underline-offset-4 hover:underline">{t('allServices')}</Link></div>
-          <ol className="mt-10 grid gap-x-10 md:grid-cols-2">
+          <div className="mt-8 grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+          <img src="/images/clinic-handoff/banner-services.webp" alt="" loading="lazy" width={1024} height={616} className="w-full max-w-lg rounded-[1.75rem] border border-border bg-white" />
+          <ol className="grid gap-x-8 md:grid-cols-2">
             {services.map((s, i) => (
               <li key={s.slug}><Link href={`/services/${s.slug}`} data-testid={`link-service-${s.slug}`} className="group flex items-baseline gap-5 border-b border-foreground/15 py-6">
                 <span className="font-display text-xl text-accent">{String(i + 1).padStart(2, '0')}</span>
@@ -127,6 +129,7 @@ export function HomePage() {
               </Link></li>
             ))}
           </ol>
+          </div>
         </div>
       </section>
 

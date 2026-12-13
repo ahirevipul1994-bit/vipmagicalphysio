@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, Inbox, CalendarDays, IndianRupee, FileText, Settings, ScrollText, LogOut, Download, Plug, AlertTriangle, Search } from 'lucide-react';
+import { LayoutDashboard, Inbox, CalendarDays, IndianRupee, FileText, Settings, ScrollText, LogOut, Download, Search, Lock } from 'lucide-react';
+import { acceptInvite, getUser, handleAuthCallback, onAuthChange, type User } from '@netlify/identity';
 import {
-  supabase, isConfigured, isOwner, signIn, signOut, requestPasswordReset, changePassword, listEnquiries, updateEnquiry,
+  isOwner, signIn, signOut, requestPasswordReset, changePassword, listEnquiries, updateEnquiry,
   listAppointments, saveAppointment, listFinance, addFinance, listContent, saveContent, getSettings, saveSettings, listAudit, downloadCsv,
   services, type Appointment, type AppointmentStatus, type EnquiryKind, type EnquiryStatus, type Language, type BusinessSettings, type ContentPage, type Enquiry,
 } from '@/lib/business';
-import { turnstileSiteKey } from '@/components/turnstile';
 import { Mark, useSeo, LangSwitch } from '@/components/site';
 import { Localized } from '@/components/localized';
 
@@ -19,29 +19,51 @@ const inr = (p: number) => new Intl.NumberFormat('en-IN', { style: 'currency', c
 const inp = 'w-full rounded-lg border border-input bg-card px-3 py-2';
 const btn = 'rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50';
 
-type AuthState = { status: 'loading' | 'out' | 'owner' | 'notOwner'; email?: string; recovery: boolean };
+type AuthState = { status: 'loading' | 'out' | 'owner' | 'notOwner'; email?: string; recovery: boolean; invite?: string; callbackError?: boolean };
 const AuthCtx = createContext<AuthState>({ status: 'loading', recovery: false });
 
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<AuthState>({ status: isConfigured ? 'loading' : 'out', recovery: false });
+  const [state, setState] = useState<AuthState>({ status: 'loading', recovery: false });
   useEffect(() => {
-    if (!supabase) return;
     let generation = 0;
     let previousUser = '';
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    let recovery = false;
+    let active = true;
+    const sync = (user: User | null) => {
+      if (!active) return;
       const current = ++generation;
-      if (previousUser !== (session?.user.id ?? '')) queryClient.clear();
-      previousUser = session?.user.id ?? '';
-      const recovery = event === 'PASSWORD_RECOVERY';
-      if (!session) { setState({ status: 'out', recovery: false }); return; }
-      setState({status:'loading', recovery});
-      setTimeout(() => {
-        isOwner().then(ok => { if (current === generation) setState({ status: ok ? 'owner' : 'notOwner', email: session.user.email, recovery }); })
-          .catch(() => { if (current === generation) setState({ status: 'notOwner', email: session.user.email, recovery }); });
-      }, 0);
+      if (previousUser !== (user?.id ?? '')) queryClient.clear();
+      previousUser = user?.id ?? '';
+      if (!user) { setState({ status: 'out', recovery: false }); return; }
+      setState({ status: 'loading', recovery });
+      isOwner().catch(() => false).then(allowed => {
+        if (current === generation) setState({ status: allowed ? 'owner' : 'notOwner', email: user.email, recovery });
+      });
+    };
+    const unsubscribe = onAuthChange((event, user) => {
+      if (event === 'recovery') recovery = true;
+      if (event === 'logout' || event === 'user_updated') recovery = false;
+      sync(user);
     });
-    return () => { generation++; data.subscription.unsubscribe(); };
+    const initial = generation;
+    handleAuthCallback().then(async result => {
+      if (!active) return;
+      if (result?.type === 'invite' && result.token) {
+        setState({ status: 'out', recovery: false, invite: result.token });
+        window.history.replaceState(null, '', '/admin/reset');
+        return;
+      }
+      if (result?.type === 'recovery') {
+        recovery = true;
+        window.history.replaceState(null, '', '/admin/reset');
+        sync(result.user);
+      } else {
+        const user = result?.user ?? await getUser();
+        if (generation === initial) sync(user);
+      }
+    }).catch(() => { if (active) { setState({ status: 'out', recovery: false, callbackError: true }); window.history.replaceState(null, '', '/admin'); } });
+    return () => { active = false; generation++; unsubscribe(); };
   }, [queryClient]);
   return <AuthCtx.Provider value={state}>{children}</AuthCtx.Provider>;
 }
@@ -55,27 +77,16 @@ function Err({ error, retry }: { error: unknown; retry: () => void }) {
 }
 function Empty({ text }: { text: string }) { return <Localized><div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">{text}</div></Localized>; }
 
-function NotConfigured() {
-  return (
-    <Localized><div className="mx-auto max-w-xl px-5 py-20" data-testid="status-admin-not-configured">
-      <LangSwitch/>
-      <Mark className="h-12 w-12" />
-      <h1 className="font-display mt-6 text-4xl">Owner area not connected</h1>
-      <p className="mt-3 text-lg text-muted-foreground">Supabase credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) are not set for this build, so sign-in and all owner records are unavailable. No demo data is shown.</p>
-      <Link href="/" className="mt-6 inline-block underline">Back to website</Link>
-    </div></Localized>
-  );
-}
-
 function Login() {
+  const auth = useContext(AuthCtx);
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [mode, setMode] = useState<'in' | 'reset'>('in');
   const m = useMutation({ mutationFn: () => mode === 'in' ? signIn(email, pw).then(() => undefined) : requestPasswordReset(email) });
   return (
-    <Localized><div className="grid min-h-[100dvh] md:grid-cols-2">
+    <Localized><div className="owner-workspace grid min-h-[100dvh] md:grid-cols-2">
       <div className="absolute right-5 top-5"><LangSwitch/></div>
-      <div className="hidden flex-col justify-between bg-primary p-12 text-primary-foreground md:flex">
-        <Mark className="h-12 w-12" /><p className="font-display text-5xl leading-tight">Owner workspace.<br /><span className="text-accent">Quietly organised.</span></p>
-        <p className="opacity-70">Sessions are kept in memory only. You will sign in again after reloading.</p>
+      <div className="hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground md:flex">
+        <Mark className="h-12 w-12" /><p className="font-display text-5xl leading-tight">Owner workspace.<br /><span className="text-sidebar-primary">Quietly organised.</span></p>
+        <p className="opacity-80">Sign out when you finish using a shared device.</p>
       </div>
       <form className="mx-auto flex w-full max-w-sm flex-col justify-center gap-4 p-8" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
         <h1 className="font-display text-4xl">{mode === 'in' ? 'Sign in' : 'Reset password'}</h1>
@@ -85,7 +96,8 @@ function Login() {
         {m.isSuccess && mode === 'reset' && <p className="text-primary">If that address belongs to an account, a reset link has been sent.</p>}
         <button className={btn + ' py-3'} disabled={m.isPending} data-testid="button-admin-signin">{m.isPending ? 'Please wait...' : mode === 'in' ? 'Sign in' : 'Send reset link'}</button>
         <button type="button" className="text-sm underline" onClick={() => { setMode(mode === 'in' ? 'reset' : 'in'); m.reset(); }}>{mode === 'in' ? 'Forgot password?' : 'Back to sign in'}</button>
-        <p className="text-xs text-muted-foreground">There is no public registration. Owner accounts are created by the administrator.</p>
+        {auth.callbackError && <p role="alert" className="text-sm text-destructive">That sign-in link could not be used. Sign in or request a new reset link.</p>}
+        <p className="text-xs text-muted-foreground">A clinic owner or administrator role is required to access records.</p>
       </form>
     </div></Localized>
   );
@@ -98,8 +110,7 @@ export function AdminPage() {
   const [loc] = useLocation();
   useSeo('Owner area', 'Private owner workspace.');
   useEffect(() => { let m = document.querySelector('meta[name="robots"]'); m?.setAttribute('content', 'noindex'); return () => m?.setAttribute('content', 'index, follow'); }, []);
-  if (!isConfigured) return <NotConfigured />;
-  if (loc === '/admin/reset') return <ResetPage />;
+  if (loc.replace(/\/$/, '') === '/admin/reset' || auth.recovery || auth.invite) return <ResetPage />;
   if (auth.status === 'loading') return <div className="p-10"><Skel /></div>;
   if (auth.status === 'out') return <Login />;
   if (auth.status === 'notOwner') return (
@@ -107,9 +118,9 @@ export function AdminPage() {
   );
   const page = loc.replace(/\/$/, '');
   return (
-    <Localized><div className="min-h-[100dvh] md:grid md:grid-cols-[240px_1fr]">
+    <Localized><div className="owner-workspace min-h-[100dvh] md:grid md:grid-cols-[252px_minmax(0,1fr)]">
       <aside className="bg-sidebar p-4 text-sidebar-foreground md:sticky md:top-0 md:h-[100dvh]">
-        <Link href="/" className="flex items-center gap-2 px-2 py-3"><Mark className="h-9 w-9" /><span className="font-display">VIP Owner</span></Link>
+        <Link href="/" className="flex items-center gap-3 px-2 py-3"><img src="/images/clinic-handoff/logo-emblem.webp" alt="" className="size-10 rounded-lg bg-white object-contain" /><span><span className="block font-display text-xl">Owner System</span><span className="block text-xs opacity-70">VIP MAGICAL PHYSIO</span></span></Link>
         <nav className="mt-4 flex gap-1 overflow-x-auto md:flex-col">
           {nav.map(([h, l, Icon]) => <Link key={h} href={h} data-testid={`link-admin-${l.toLowerCase()}`} className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${page === h ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'hover:bg-sidebar-accent'}`}><Icon className="h-4 w-4" />{l}</Link>)}
         </nav>
@@ -117,8 +128,8 @@ export function AdminPage() {
           <Link href="/admin/reset" className="mt-2 block opacity-80 hover:opacity-100">Change password</Link>
           <button onClick={() => signOut()} className="mt-2 flex items-center gap-2 opacity-80 hover:opacity-100" data-testid="button-signout"><LogOut className="h-4 w-4" />Sign out</button></div>
       </aside>
-      <main className="space-y-6 p-5 md:p-8">
-        <LangSwitch/>
+      <main className="min-w-0 space-y-6 p-5 md:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"><span className="clinic-kicker inline-flex items-center gap-2"><Lock size={14} /> Private clinic workspace</span><LangSwitch/></div>
         {page === '/admin' && <Overview />}
         {page === '/admin/enquiries' && <Enquiries />}
         {page === '/admin/appointments' && <Appointments />}
@@ -134,13 +145,18 @@ export function AdminPage() {
 
 function ResetPage() {
   const auth = useContext(AuthCtx);
+  const [, navigate] = useLocation();
   const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('');
-  const m = useMutation({ mutationFn: () => { if (pw !== pw2) throw new Error('Passwords do not match.'); return changePassword(pw); } });
+  const m = useMutation({ mutationFn: async () => {
+    if (pw !== pw2) throw new Error('Passwords do not match.');
+    if (pw.length < 12) throw new Error('Use at least 12 characters.');
+    if (auth.invite) await acceptInvite(auth.invite, pw); else await changePassword(pw);
+  }, onSuccess: () => navigate('/admin') });
   return (
     <Localized><div className="mx-auto max-w-sm px-6 py-20">
       <LangSwitch/>
       <h1 className="font-display text-4xl">Set a new password</h1>
-      {auth.status === 'loading' ? <Skel /> : auth.status === 'out' ? <p className="mt-4 text-muted-foreground">Open the reset link from your email, or <Link href="/admin" className="underline">sign in</Link> first. The link may have expired.</p> : (
+      {auth.status === 'loading' ? <Skel /> : !auth.invite && auth.status !== 'owner' && !auth.recovery ? <p className="mt-4 text-muted-foreground">Open the reset link from your email, or <Link href="/admin" className="underline">sign in</Link> first. The link may have expired.</p> : (
         <form className="mt-6 space-y-4" onSubmit={e => { e.preventDefault(); m.mutate(); }}>
           <label className="block">New password (12+ characters)<input className={inp} type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" data-testid="input-new-password" /></label>
           <label className="block">Repeat<input className={inp} type="password" value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" /></label>
@@ -181,13 +197,13 @@ const ENQ_STATUSES: EnquiryStatus[] = ['NEW', 'CONTACTED', 'APPOINTMENT_REQUESTE
 function Enquiries() {
   const qc = useQueryClient(); const q = useEnq();
   const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [kind, setKind] = useState('');
-  const rows = useMemo(() => (q.data ?? []).filter(x => (!status || x.status === status) && (!kind || x.kind === kind) && (!search || `${x.name} ${x.phone} ${x.locality ?? ''} ${x.service}`.toLowerCase().includes(search.toLowerCase()))), [q.data, search, status, kind]);
+  const rows = useMemo(() => (q.data ?? []).filter(x => (!status || x.status === status) && (!kind || x.kind === kind) && (!search || `${x.name} ${x.phone} ${x.locality ?? ''} ${x.service} ${x.reference}`.toLowerCase().includes(search.trim().toLowerCase()))), [q.data, search, status, kind]);
   const m = useMutation({ mutationFn: ({ id, patch }: { id: string; patch: Parameters<typeof updateEnquiry>[1] }) => updateEnquiry(id, patch), onSuccess: () => qc.invalidateQueries({ queryKey: ['enquiries'] }) });
   return (<Localized>
     <h1 className="font-display text-4xl">Enquiries</h1>
     <Panel title={`${rows.length} shown`} action={<button className={btn + ' flex items-center gap-2'} disabled={!q.data?.length} onClick={() => downloadCsv(q.data ?? [], 'enquiries.csv')} data-testid="button-export-enquiries"><Download className="h-4 w-4" />CSV</button>}>
       <div className="mb-4 flex flex-wrap gap-2">
-        <label className="relative flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 opacity-50" /><input className={inp + ' pl-9'} placeholder="Search name, phone, locality" value={search} onChange={e => setSearch(e.target.value)} data-testid="input-search" /></label>
+        <label className="relative flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 opacity-50" /><input className={inp + ' pl-9'} placeholder="Search by name, phone or reference" aria-label="Search enquiries" value={search} onChange={e => setSearch(e.target.value)} data-testid="input-search" /></label>
         <select className={inp + ' w-auto'} value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{ENQ_STATUSES.map(s => <option key={s}>{s}</option>)}</select>
         <select className={inp + ' w-auto'} value={kind} onChange={e => setKind(e.target.value)}><option value="">All types</option>{['GENERAL', 'CLINIC', 'HOME_VISIT', 'ONLINE'].map(s => <option key={s}>{s}</option>)}</select>
       </div>
@@ -203,7 +219,7 @@ function EnquiryRow({ x, onSave, saving }: { x: Enquiry; onSave: (p: Parameters<
     <Localized><div className="grid gap-3 rounded-xl border border-border p-4 lg:grid-cols-[1.3fr_1fr]" data-testid={`row-enquiry-${x.id}`}>
       <div><p className="font-semibold">{x.name} <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-xs">{x.kind}</span></p>
         <p className="text-sm text-muted-foreground">{x.phone}{x.email ? ` · ${x.email}` : ''} · {x.service} · {x.locality || 'no locality'} · pref {x.preferred_date || '-'} · {x.language}</p>
-        {x.message && <p className="mt-1 text-sm">{x.message}</p>}<p className="mt-1 text-xs text-muted-foreground">Received {fmt(x.created_at)} · {x.source}</p></div>
+        {x.message && <p className="mt-1 text-sm">{x.message}</p>}<p className="mt-1 text-xs text-muted-foreground"><span className="font-mono">{x.reference}</span>{' · '}Received {fmt(x.created_at)} · {x.source}</p></div>
       <div className="flex flex-wrap items-end gap-2">
         <select className={inp + ' w-auto'} value={x.status} onChange={e => onSave({ status: e.target.value as EnquiryStatus })} disabled={saving} data-testid={`select-status-${x.id}`}>{ENQ_STATUSES.map(s => <option key={s}>{s}</option>)}</select>
         <input className={inp + ' flex-1'} placeholder="Next action" value={next} onChange={e => setNext(e.target.value)} />
@@ -324,13 +340,11 @@ function SettingsView() {
   useEffect(() => { if (q.data && !s) setS(q.data); }, [q.data, s]);
   const m = useMutation({ mutationFn: saveSettings, onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }) });
   const fields: [keyof BusinessSettings, string][] = [['name', 'Business name'], ['founder', 'Founder'], ['location', 'Location'], ['address', 'Address'], ['phone', 'Phone'], ['whatsapp', 'WhatsApp number (with country code)'], ['email', 'Email'], ['hours', 'Hours'], ['announcement', 'Announcement banner'],['google','Google Business Profile link'],['youtube','YouTube channel link'],['instagram','Instagram profile link']];
-  const integrations = [['Supabase database and auth', isConfigured], ['Cloudflare Turnstile site key', Boolean(turnstileSiteKey)], ['Public phone published', Boolean(q.data?.phone)], ['WhatsApp published', Boolean(q.data?.whatsapp)], ['Contact email published', Boolean(q.data?.email)]] as const;
+  const integrations = [['Public phone', Boolean(q.data?.phone)], ['WhatsApp', Boolean(q.data?.whatsapp)], ['Contact email', Boolean(q.data?.email)]] as const;
   return (<Localized>
     <h1 className="font-display text-4xl">Settings</h1>
-    <Panel title="Integration status">
+    <Panel title="Public contact options">
       <ul className="grid gap-2 md:grid-cols-2">{integrations.map(([l, ok]) => <li key={l} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${ok ? 'bg-primary' : 'bg-accent'}`} />{l}: <strong>{ok ? 'configured' : 'missing'}</strong></li>)}</ul>
-      <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />The public request form only works when Supabase, the Turnstile site key, and the server-side submit-enquiry function with its Turnstile secret are all configured. Server-side secrets cannot be verified from this page.</p>
-      <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Plug className="h-4 w-4" />Intended domain: vipmagicalphysio.com (not verified live).</p>
     </Panel>
     <Panel title="Business details">
       {q.error ? <Err error={q.error} retry={q.refetch} /> : q.isLoading || !s ? <Skel /> : (
