@@ -418,6 +418,25 @@ body { font-size: 1.0625rem; }
 body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:100; opacity:.05;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .font-display { font-family: var(--app-font-serif); font-optical-sizing: auto; letter-spacing: -0.02em; }
+
+.clinic-handoff-hero {
+  --accent: 355 77% 43%;
+  background: radial-gradient(ellipse at 90% 30%, #f7dcdf 0%, transparent 56%), #fbfaf8;
+}
+
+.clinic-handoff-hero .clinic-kicker,
+.owner-workspace .clinic-kicker {
+  color: hsl(var(--accent));
+}
+
+.owner-workspace {
+  --sidebar: 356 61% 23%;
+  --sidebar-border: 356 40% 42%;
+  --sidebar-accent: 356 47% 34%;
+  --sidebar-primary: 40 87% 65%;
+  --accent: 356 70% 42%;
+  background: #fbfaf8;
+}
 .rise { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes rise { from { opacity:0; transform: translateY(18px);} to {opacity:1; transform:none;} }
 .reveal { opacity:0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }

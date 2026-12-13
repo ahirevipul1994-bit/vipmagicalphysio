@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
-import { submitEnquiry, isConfigured, services, type EnquiryInput, type EnquiryKind } from '@/lib/business';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { submitEnquiry, services, type EnquiryInput, type EnquiryKind } from '@/lib/business';
 import { useI18n } from '@/lib/i18n';
-import { Turnstile, turnstileSiteKey } from '@/components/turnstile';
 import { Localized } from '@/components/localized';
 
 const field = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-base transition-shadow focus:shadow-[0_0_0_4px_hsl(var(--ring)/0.18)] focus:outline-none';
@@ -17,12 +16,9 @@ function sourceFromUrl() {
 
 export function RequestForm({ defaultKind = 'GENERAL', defaultService = '' }: { defaultKind?: EnquiryKind; defaultService?: string }) {
   const { t, lang } = useI18n();
-  const ready = isConfigured && Boolean(turnstileSiteKey);
   const [kind, setKind] = useState<EnquiryKind>(defaultKind);
   const [values, setValues] = useState({ name: '', phone: '', email: '', service: defaultService, preferred_date: '', locality: '', message: '', website: '' });
   const [consent, setConsent] = useState(false);
-  const [token, setToken] = useState('');
-  const [resetKey, setResetKey] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const idem = useRef<string>(crypto.randomUUID());
   const source = useMemo(sourceFromUrl, []);
@@ -30,7 +26,6 @@ export function RequestForm({ defaultKind = 'GENERAL', defaultService = '' }: { 
 
   const m = useMutation({
     mutationFn: (input: EnquiryInput) => submitEnquiry(input),
-    onSettled: () => setResetKey(k => k + 1),
     onSuccess: () => { idem.current = crypto.randomUUID(); },
   });
 
@@ -38,22 +33,20 @@ export function RequestForm({ defaultKind = 'GENERAL', defaultService = '' }: { 
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!ready) return;
     const errs: Record<string, string> = {};
     if (values.name.trim().length < 2) errs.name = t('required');
     if (!/^\+?[0-9 ()-]{10,20}$/.test(values.phone.trim())) errs.phone = t('required');
     if (kind === 'HOME_VISIT' && !values.locality.trim()) errs.locality = t('required');
     if (values.email && !/^\S+@\S+\.\S+$/.test(values.email)) errs.email = 'Check the email address';
     if (!consent) errs.consent = t('required');
-    if (!token) errs.captcha = 'Please complete the verification check.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const input = {
       name: values.name.trim(), phone: values.phone.trim(), email: values.email.trim() || undefined, kind,
       service: values.service || 'not-sure', preferred_date: values.preferred_date || undefined,
       locality: values.locality.trim() || undefined, message: values.message.trim().slice(0, 500) || undefined,
-      consent, language: lang, idempotency_key: idem.current, website: values.website, source, captcha_token: token,
-    } as EnquiryInput & { captcha_token: string };
+      consent, language: lang, idempotency_key: idem.current, website: values.website, source,
+    };
     m.mutate(input);
   }
 
@@ -70,13 +63,7 @@ export function RequestForm({ defaultKind = 'GENERAL', defaultService = '' }: { 
 
   return (
     <Localized><form onSubmit={submit} noValidate className="space-y-5 rounded-3xl border border-border bg-card p-6 md:p-8" data-testid="form-request">
-      {!ready && (
-        <div className="flex gap-3 rounded-2xl bg-secondary p-4" role="status" data-testid="status-not-configured">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-accent" />
-          <div><p className="font-semibold">{t('unavailable')}</p><p className="text-sm text-muted-foreground">{t('unavailableBody')}</p></div>
-        </div>
-      )}
-      <fieldset disabled={!ready || m.isPending} className="space-y-5 disabled:opacity-70">
+      <fieldset disabled={m.isPending} className="space-y-5 disabled:opacity-70">
         <div>
           <legend className="mb-2 font-medium">{t('kind')}</legend>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -117,11 +104,10 @@ export function RequestForm({ defaultKind = 'GENERAL', defaultService = '' }: { 
           <input type="checkbox" className="mt-1 h-5 w-5 accent-[hsl(var(--primary))]" checked={consent} onChange={e => setConsent(e.target.checked)} data-testid="checkbox-consent" />
           <span>{t('consent')} <Link href="/privacy" className="underline">{t('privacy')}</Link> *{errors.consent && <span className="block text-sm text-destructive">{errors.consent}</span>}</span>
         </label>
-        {ready && <div><Turnstile onToken={setToken} resetKey={resetKey} language={lang} />{errors.captcha && <span className="text-sm text-destructive">{errors.captcha}</span>}</div>}
       </fieldset>
       {m.isError && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-destructive" data-testid="status-error">{(m.error as Error).message} Your details are still here; please try again.</p>}
       <p className="text-sm font-medium text-primary">{t('requestNote')}</p>
-      <button type="submit" disabled={!ready || m.isPending} data-testid="button-submit"
+      <button type="submit" disabled={m.isPending} data-testid="button-submit"
         className="w-full rounded-full bg-accent px-6 py-4 text-lg font-semibold text-accent-foreground transition-transform enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto">
         {m.isPending ? t('sending') : t('submit')}
       </button>

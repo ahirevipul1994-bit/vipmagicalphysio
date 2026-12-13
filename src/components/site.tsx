@@ -2,19 +2,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { Menu, X, Phone, MessageCircle, Info } from 'lucide-react';
-import { getSettings, listContent, isConfigured, type Language } from '@/lib/business';
+import { defaultSettings, getSettings, listContent, type Language } from '@/lib/business';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { Localized } from '@/components/localized';
 import { CommunityLinks, whatsappUrl } from '@/components/community';
 import { translate } from '@/lib/translations';
 
 export function useSettings() {
-  return useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  return useQuery({ queryKey: ['settings'], queryFn: getSettings, placeholderData: defaultSettings });
 }
 /** Owner-edited published content for a slug; null when not configured or absent. */
 export function useOwnerContent(slug: string) {
   const { lang } = useI18n();
-  const q = useQuery({ queryKey: ['content', lang], queryFn: () => listContent(lang as Language), enabled: isConfigured, retry: false });
+  const q = useQuery({ queryKey: ['content', lang], queryFn: () => listContent(lang as Language), retry: false });
   return q.data?.find(p => p.slug === slug && p.published) ?? null;
 }
 
@@ -45,7 +45,7 @@ const navKeys: [string, TKey][] = [['/services', 'services'], ['/about', 'about'
 
 export function Mark({ className = '' }: { className?: string }) {
   return (
-    <img src={`${import.meta.env.BASE_URL}images/clinic-brand.png`} alt="" aria-hidden="true" width={256} height={256} className={`shrink-0 object-contain ${className}`} />
+    <img src={`${import.meta.env.BASE_URL}images/clinic-handoff/logo-emblem.webp`} alt="" aria-hidden="true" width={256} height={256} className={`shrink-0 rounded-lg object-contain ${className}`} />
   );
 }
 
