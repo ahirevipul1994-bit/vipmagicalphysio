@@ -38,3 +38,16 @@ test('public intake rejects cross-origin, malformed, and oversized submissions',
   assert.equal((await enquiries(request(route, {}))).status, 400);
   assert.equal((await enquiries(request(route, { message: 'x'.repeat(24_001) }))).status, 400);
 });
+
+test('public intake rejects a complete clinic booking request', async () => {
+  const response = await enquiries(request('enquiries', {
+    name: 'Test Patient',
+    phone: '1234567890',
+    kind: 'CLINIC',
+    service: 'not-sure',
+    consent: true,
+    language: 'mr',
+    idempotency_key: crypto.randomUUID(),
+  }));
+  assert.equal(response.status, 400);
+});

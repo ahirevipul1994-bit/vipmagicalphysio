@@ -15,7 +15,7 @@ export interface BusinessSettings {
 export const defaultSettings: BusinessSettings = {
   name: 'VIP MAGICAL PHYSIO', founder: 'Dr. Vipul Ahire (Physio)', location: 'Shirur, Pune District, Maharashtra',
   phone: '+91 8624860808', whatsapp: profiles.whatsapp, email: '', hours: 'By appointment', announcement: '',
-  languages: ['English', 'हिन्दी', 'मराठी'], address: '',
+  languages: ['English', 'हिन्दी', 'मराठी'], address: 'New Nagarparishad Road, Near Omkar MRI Centre, Shirur, Pune District, Maharashtra – 412210',
   google: profiles.google, youtube: profiles.youtube, instagram: profiles.instagram,
 };
 export interface EnquiryInput {

@@ -119,8 +119,7 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-3xl">{t('taglineFirst')} {t('taglineSecond')}</p>
           <p className="mt-3 max-w-sm opacity-80">{data?.founder ?? 'Dr. Vipul Ahire (Physio)'} &middot; {data?.location ?? 'Shirur, Pune District, Maharashtra'}</p>
-          <p className="mt-1 opacity-80">{data?.hours}</p>
-          {data?.address && <p className="mt-1 opacity-80">{data.address}</p>}
+          {data?.address && <p className="mt-1 opacity-80">{t('correspondenceAddress')} · {data.address}</p>}
           {data?.email && <a className="mt-1 block underline" href={`mailto:${data.email}`}>{data.email}</a>}
           <div className="mt-5 [&_a]:border-current"><ContactActions compact/></div>
         </div>

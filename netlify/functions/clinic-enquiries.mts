@@ -1,10 +1,10 @@
 import type { Config } from '@netlify/functions';
 import { z } from 'zod';
-import { database, kinds, languages, readJson, reply, sameOriginJson } from '../workspace.mts';
+import { database, languages, readJson, reply, sameOriginJson } from '../workspace.mts';
 
 const enquiry = z.object({
   name: z.string().trim().min(2).max(120), phone: z.string().trim().regex(/^\+?[0-9 ()-]{10,20}$/).refine(phone => phone.replace(/\D/g, '').length >= 10),
-  email: z.email().max(160).optional(), kind: z.enum(kinds), service: z.string().max(100),
+  email: z.email().max(160).optional(), kind: z.enum(['GENERAL', 'HOME_VISIT', 'ONLINE']), service: z.string().max(100),
   preferred_date: z.iso.date().optional(), locality: z.string().trim().max(160).optional(),
   message: z.string().max(500).optional(), consent: z.literal(true), language: z.enum(languages),
   idempotency_key: z.uuid(), website: z.literal('').optional(), source: z.string().max(200).optional(),
