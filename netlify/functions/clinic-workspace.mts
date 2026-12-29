@@ -68,6 +68,10 @@ export default async (request: Request) => {
       return reply({ error: 'Check the fields and try again.' }, 400);
     }
     const value = parsed.data;
+    const isClinicAppointment = collection === 'appointments' && 'kind' in value && value.kind === 'CLINIC';
+    if (isClinicAppointment && !providedId) {
+      return reply({ error: 'Clinic OPD booking is unavailable.' }, 400);
+    }
     const actualId = collection === 'settings' ? 'clinic' : 'slug' in value ? `${value.slug}:${value.language}` : providedId ?? randomUUID();
     const updateExisting = collection === 'enquiries' || (collection === 'appointments' && providedId !== null);
     const payload = JSON.stringify(value);
@@ -77,6 +81,7 @@ export default async (request: Request) => {
     const rows = updateExisting
       ? await db.sql`WITH saved AS (
           UPDATE clinic_workspace_records SET payload = payload || ${payload}::jsonb WHERE collection = ${collection} AND id = ${actualId}
+          AND (NOT ${isClinicAppointment}::boolean OR payload->>'kind' = 'CLINIC')
           AND (${linkedEnquiry}::text IS NULL OR EXISTS (SELECT 1 FROM clinic_workspace_records WHERE collection = 'enquiries' AND id = ${linkedEnquiry})) RETURNING id
         ) INSERT INTO clinic_workspace_records (collection, id, payload) SELECT 'audit', ${auditId}, ${event}::jsonb FROM saved RETURNING id`
       : await db.sql`WITH saved AS (

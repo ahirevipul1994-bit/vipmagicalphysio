@@ -59,7 +59,7 @@ export function RequestForm({ defaultKind = 'GENERAL', defaultService = '' }: { 
     </div></Localized>
   );
 
-  const kinds: [EnquiryKind, string][] = [['GENERAL', t('general')], ['CLINIC', t('clinic')], ['HOME_VISIT', t('homeVisit')], ['ONLINE', t('online')]];
+  const kinds: [EnquiryKind, string][] = [['GENERAL', t('general')], ['HOME_VISIT', t('homeVisit')], ['ONLINE', t('online')]];
 
   return (
     <Localized><form onSubmit={submit} noValidate className="space-y-5 rounded-3xl border border-border bg-card p-6 md:p-8" data-testid="form-request">

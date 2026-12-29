@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'wouter';
-import { ArrowRight, ArrowUpRight, Building2, Home as HomeIcon, MonitorSmartphone, Ear, MessageSquareText, Users, Signpost, BookOpen, Lock, MessageCircle, Printer } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Home as HomeIcon, MonitorSmartphone, Ear, MessageSquareText, Users, Signpost, BookOpen, Lock, MessageCircle, Printer } from 'lucide-react';
 import { services, type EnquiryKind } from '@/lib/business';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { serviceDetails, education, articles, ebooks, faqs } from '@/lib/content';
@@ -11,7 +11,7 @@ import { CommunityLinks, ServiceVideos, WhatsAppAppointment } from '@/components
 import { profiles } from '@/lib/profiles';
 
 const founderPortrait = `${import.meta.env.BASE_URL}images/dr-vipul-ahire.webp`;
-const appointmentOptions: [EnquiryKind, TKey, TKey, typeof Building2][] = [['CLINIC', 'clinic', 'clinicBody', Building2], ['HOME_VISIT', 'homeVisit', 'homeBody', HomeIcon], ['ONLINE', 'online', 'onlineBody', MonitorSmartphone]];
+const appointmentOptions: [EnquiryKind, TKey, TKey, typeof HomeIcon][] = [['HOME_VISIT', 'homeVisit', 'homeBody', HomeIcon], ['ONLINE', 'online', 'onlineBody', MonitorSmartphone]];
 
 function GoogleReviewLink() {
   const { t } = useI18n();
@@ -54,7 +54,7 @@ function OwnerBody({ slug, fallback }: { slug: string; fallback: string[] }) {
 export function HomePage() {
   const { t } = useI18n();
   const { data } = useSettings();
-  useSeo('Physiotherapy in Shirur, Pune', 'Ethical physiotherapy for older adults and caregivers in Shirur, Pune with Dr. Vipul Ahire (Physio). Request clinic, home visit or online consultation.');
+  useSeo('Physiotherapy in Shirur, Pune', 'Ethical physiotherapy for older adults and caregivers in Shirur, Pune with Dr. Vipul Ahire (Physio). Request a home visit or online consultation.');
   const owner = useOwnerContent('home');
   const promises: [TKey, TKey, typeof Ear][] = [['p1', 'p1b', Ear], ['p2', 'p2b', MessageSquareText], ['p3', 'p3b', Users], ['p4', 'p4b', Signpost]];
   return (
@@ -89,7 +89,8 @@ export function HomePage() {
       <section className="py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-5">
           <Reveal><p className="clinic-kicker">{t('book')}</p><h2 className="font-display mt-2 text-4xl font-bold md:text-5xl">{t('waysTitle')}</h2></Reveal>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <p className="mt-3 max-w-3xl text-lg text-muted-foreground">{t('serviceAvailability')}</p>
+          <div className="mt-8 grid gap-5 md:grid-cols-2">
             {appointmentOptions.map(([k, title, body, Icon], i) => (
               <Reveal key={k} delay={i * 90}>
                 <Link href={`/book?kind=${k}`} data-testid={`link-way-${k}`} className="lift group flex h-full flex-col rounded-[1.75rem] border border-border bg-card p-7">
@@ -212,7 +213,7 @@ export function ServiceDetailPage() {
   useSeo(s?.name ?? 'Service', s?.description ?? 'Physiotherapy service');
   const owner = useOwnerContent(`service-${slug}`);
   if (!s || !d) return <NotFound />;
-  const kind: EnquiryKind = slug === 'home-visit-physiotherapy' ? 'HOME_VISIT' : slug === 'online-consultation' ? 'ONLINE' : 'CLINIC';
+  const kind: EnquiryKind = slug === 'home-visit-physiotherapy' ? 'HOME_VISIT' : slug === 'online-consultation' ? 'ONLINE' : 'HOME_VISIT';
   return (<Localized>
     <PageHero kicker="Service" title={owner?.title || s.name} intro={owner?.body || s.description} />
     <section className="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-2">
@@ -295,12 +296,13 @@ export function FaqsPage() {
 }
 
 export function ContactPage() {
+  const { t } = useI18n();
   useSeo('Contact', 'Send a general question or request to VIP MAGICAL PHYSIO, Shirur.');
   const { data } = useSettings();
   return (<Localized>
     <PageHero kicker="Contact" title="Ask us anything." intro={data?.location} />
     <section className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1fr_1.6fr]">
-      <div className="space-y-4"><h2 className="font-display text-2xl">Direct contact</h2><ContactActions />{data?.email && <a href={`mailto:${data.email}`} className="block underline">{data.email}</a>}<p className="text-muted-foreground">Hours: {data?.hours}</p></div>
+      <div className="space-y-4"><h2 className="font-display text-2xl">Direct contact</h2><ContactActions />{data?.email && <a href={`mailto:${data.email}`} className="block underline">{data.email}</a>}{data?.address && <p className="text-muted-foreground">{t('correspondenceAddress')} · {data.address}</p>}</div>
       <div className="space-y-6"><WhatsAppAppointment/><RequestForm defaultKind="GENERAL" /></div>
     </section>
     <CommunityLinks/>
@@ -309,15 +311,16 @@ export function ContactPage() {
 
 export function BookPage() {
   const { t } = useI18n();
-  useSeo('Request an appointment', 'Request a clinic, home visit or online physiotherapy appointment. Requests are confirmed personally.');
+  useSeo('Request an appointment', 'Request a home visit or online physiotherapy appointment. Requests are confirmed personally.');
   const [searchParams] = useSearchParams();
   const k = searchParams.get('kind');
-  const kind: EnquiryKind = k === 'CLINIC' || k === 'HOME_VISIT' || k === 'ONLINE' ? k : 'CLINIC';
+  const kind: EnquiryKind = k === 'HOME_VISIT' || k === 'ONLINE' ? k : 'HOME_VISIT';
   const selected = appointmentOptions.find(([option]) => option === kind) ?? appointmentOptions[0];
   return (<Localized>
     <PageHero kicker={t('book')} title="Request an appointment." intro={t('requestNote')} />
     <section className="mx-auto max-w-7xl space-y-8 px-5 py-12">
-      <nav className="grid gap-3 sm:grid-cols-3" aria-label={t('waysTitle')}>
+      <p className="max-w-3xl text-lg text-muted-foreground">{t('serviceAvailability')}</p>
+      <nav className="grid gap-3 sm:grid-cols-2" aria-label={t('waysTitle')}>
         {appointmentOptions.map(([option, title, body, Icon]) => <Link key={option} href={`/book?kind=${option}`} aria-current={option === kind ? 'page' : undefined} className={`rounded-2xl border p-4 ${option === kind ? 'border-accent bg-accent/10' : 'border-border bg-card hover:border-accent'}`}>
           <span className="flex items-center gap-2 font-bold text-accent"><Icon size={20} aria-hidden="true" />{t(title)}</span><span className="mt-1 block text-muted-foreground">{t(body)}</span>
         </Link>)}

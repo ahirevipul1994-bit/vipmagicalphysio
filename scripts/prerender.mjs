@@ -3,7 +3,7 @@ import path from 'node:path';
 const output = path.resolve('dist/public');
 const site = (process.env.VITE_SITE_URL || 'https://vipmagicalphysio.com').replace(/\/$/,'');
 const pages = [
-  ['/', 'Physiotherapy in Shirur', 'Physiotherapy with Dr. Vipul Ahire (Physio) in Shirur, Pune. Request clinic care, a home visit or an online consultation.'],
+  ['/', 'Physiotherapy in Shirur', 'Physiotherapy with Dr. Vipul Ahire (Physio) in Shirur, Pune. Request a home visit or an online consultation. In-clinic OPD booking is unavailable.'],
   ['/about','About Dr. Vipul Ahire (Physio)','Learn about VIP Magical Physio and its approach to accessible, ethical physiotherapy in Shirur.'],
   ['/services','Physiotherapy services','Explore orthopaedic, neurological, post-operative and geriatric physiotherapy, home visits and online consultations.'],
   ['/services/orthopaedic-physiotherapy','Orthopaedic physiotherapy','Individual assessment and movement-focused support for joint, muscle and back concerns in Shirur.'],
@@ -21,7 +21,7 @@ const pages = [
   ['/reviews','Review VIP Magical Physio','Share your experience at VIP Magical Physio in Shirur or find the clinic’s Google Business Profile.'],
   ['/faqs','Frequently asked questions','Find out how appointment requests, home visits and online consultation enquiries work at VIP Magical Physio.'],
   ['/contact','Contact VIP Magical Physio','Send an administrative enquiry about physiotherapy in Shirur. Do not share medical records or sensitive clinical information in website forms.'],
-  ['/book','Request an appointment','Request clinic care, a home visit or an online consultation. A request is not a confirmed appointment.'],
+  ['/book','Request an appointment','Request a home visit or an online consultation. In-clinic OPD booking is unavailable. A request is not a confirmed appointment.'],
   ['/privacy','Privacy policy draft','Draft for owner and legal review. Requests collect administrative contact details and consent, not clinical records.'],
   ['/terms','Terms draft','Draft for owner and legal review. Website education is not a substitute for an individual professional assessment.'],
   ['/refund','Refund policy draft','Draft for owner and legal review. Digital payments are not enabled; ask about terms before paying for services.'],

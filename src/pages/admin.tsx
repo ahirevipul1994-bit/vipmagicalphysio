@@ -232,7 +232,7 @@ function EnquiryRow({ x, onSave, saving }: { x: Enquiry; onSave: (p: Parameters<
 
 const APPT_STATUSES: AppointmentStatus[] = ['REQUESTED', 'PENDING_CONFIRMATION', 'CONFIRMED', 'RESCHEDULED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'];
 type Draft = { id?: string; enquiry_id: string; start: string; end: string; kind: EnquiryKind; status: AppointmentStatus; notes: string };
-const blank: Draft = { enquiry_id: '', start: '', end: '', kind: 'CLINIC', status: 'REQUESTED', notes: '' };
+const blank: Draft = { enquiry_id: '', start: '', end: '', kind: 'HOME_VISIT', status: 'REQUESTED', notes: '' };
 function Appointments() {
   const qc = useQueryClient(); const a = useAppts(); const e = useEnq();
   const [d, setD] = useState<Draft>(blank); const [err, setErr] = useState(''); const [homeOnly, setHomeOnly] = useState(false);
@@ -252,11 +252,11 @@ function Appointments() {
     <h1 className="font-display text-4xl">Appointments</h1>
     <Panel title={d.id ? 'Edit / reschedule' : 'New appointment'}>
       <form onSubmit={submit} className="grid gap-3 md:grid-cols-3">
-        <label className="md:col-span-3">From enquiry<select className={inp} value={d.enquiry_id} onChange={ev => { const q = e.data?.find(x => x.id === ev.target.value); setD({ ...d, enquiry_id: ev.target.value, kind: q && q.kind !== 'GENERAL' ? q.kind : d.kind }); }} data-testid="select-enquiry">
+        <label className="md:col-span-3">From enquiry<select className={inp} value={d.enquiry_id} onChange={ev => { const q = e.data?.find(x => x.id === ev.target.value); setD({ ...d, enquiry_id: ev.target.value, kind: q?.kind === 'ONLINE' || q?.kind === 'HOME_VISIT' ? q.kind : d.kind }); }} data-testid="select-enquiry">
           <option value="">Choose enquiry</option>{e.data?.map(x => <option key={x.id} value={x.id}>{x.name} · {x.kind} · {x.phone}</option>)}</select></label>
         <label>Start (IST)<input className={inp} type="datetime-local" value={d.start} onChange={ev => setD({ ...d, start: ev.target.value })} data-testid="input-start" /></label>
         <label>End (IST)<input className={inp} type="datetime-local" value={d.end} onChange={ev => setD({ ...d, end: ev.target.value })} data-testid="input-end" /></label>
-        <label>Type<select className={inp} value={d.kind} onChange={ev => setD({ ...d, kind: ev.target.value as EnquiryKind })}>{['CLINIC', 'HOME_VISIT', 'ONLINE', 'GENERAL'].map(k => <option key={k}>{k}</option>)}</select></label>
+        <label>Type<select className={inp} value={d.kind} onChange={ev => setD({ ...d, kind: ev.target.value as EnquiryKind })}>{[...(d.id && d.kind === 'CLINIC' ? ['CLINIC'] : []), 'HOME_VISIT', 'ONLINE', 'GENERAL'].map(k => <option key={k}>{k}</option>)}</select></label>
         <label>Status<select className={inp} value={d.status} onChange={ev => setD({ ...d, status: ev.target.value as AppointmentStatus })}>{APPT_STATUSES.map(k => <option key={k}>{k}</option>)}</select></label>
         <label className="md:col-span-2">Admin notes (no clinical detail)<input className={inp} value={d.notes} onChange={ev => setD({ ...d, notes: ev.target.value })} maxLength={1000} /></label>
         {(err || m.error) && <p className="text-destructive md:col-span-3">{err || (m.error as Error).message}</p>}
