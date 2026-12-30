@@ -24,3 +24,8 @@
   command = "true"
   publish = "staging/v168"
   functions = "staging/v168-functions"
+
+[context.production]
+  command = "true"
+  publish = "staging/v168"
+  functions = "staging/v168-functions"
