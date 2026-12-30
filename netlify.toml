@@ -22,10 +22,10 @@
 
 [context.deploy-preview]
   command = "true"
-  publish = "staging/v168"
+  publish = "staging/v169"
   functions = "staging/v168-functions"
 
 [context.production]
   command = "true"
-  publish = "staging/v168"
+  publish = "staging/v169"
   functions = "staging/v168-functions"
